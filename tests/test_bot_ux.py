@@ -131,12 +131,15 @@ def test_menu_add_button_requests_a_ticker_with_force_reply():
         edit_message_text=AsyncMock(),
         message=SimpleNamespace(reply_text=AsyncMock()),
     )
-    update = SimpleNamespace(callback_query=query)
+    update = SimpleNamespace(
+        callback_query=query,
+        effective_user=SimpleNamespace(id=123),
+    )
     context = SimpleNamespace(chat_data={})
 
     asyncio.run(ux.menu_callback(update, context))
 
-    assert context.chat_data["pending_menu_action"] == "add"
+    assert context.chat_data["pending_menu_actions"] == {123: "add"}
     query.answer.assert_awaited_once()
     query.edit_message_text.assert_awaited_once()
     query.message.reply_text.assert_awaited_once()
@@ -153,9 +156,12 @@ def test_menu_text_dispatches_the_selected_action():
         text="BTCUSDT",
         reply_text=AsyncMock(),
     )
-    update = SimpleNamespace(effective_message=message)
+    update = SimpleNamespace(
+        effective_message=message,
+        effective_user=SimpleNamespace(id=123),
+    )
     context = SimpleNamespace(
-        chat_data={"pending_menu_action": "add"},
+        chat_data={"pending_menu_actions": {123: "add"}},
         application=application,
     )
 
@@ -165,7 +171,7 @@ def test_menu_text_dispatches_the_selected_action():
     forwarded_context = add_command.await_args.args[1]
     assert forwarded_context.args == ["BTCUSDT"]
     assert forwarded_context.application is application
-    assert "pending_menu_action" not in context.chat_data
+    assert "pending_menu_actions" not in context.chat_data
 
 
 def test_alerts_screen_provides_reactivate_and_remove_buttons(monkeypatch):
@@ -263,9 +269,12 @@ def test_menu_text_parses_the_price_alert_fields():
         text="BTCUSDT abaixo 50000",
         reply_text=AsyncMock(),
     )
-    update = SimpleNamespace(effective_message=message)
+    update = SimpleNamespace(
+        effective_message=message,
+        effective_user=SimpleNamespace(id=123),
+    )
     context = SimpleNamespace(
-        chat_data={"pending_menu_action": "alert_create"},
+        chat_data={"pending_menu_actions": {123: "alert_create"}},
         application=application,
     )
 
@@ -274,3 +283,27 @@ def test_menu_text_parses_the_price_alert_fields():
     create_alert.assert_awaited_once()
     forwarded_context = create_alert.await_args.args[1]
     assert forwarded_context.args == ["BTCUSDT", "abaixo", "50000"]
+
+
+
+def test_menu_action_cannot_be_consumed_by_another_user_in_the_same_chat():
+    add_command = AsyncMock()
+    message = SimpleNamespace(
+        text="BTCUSDT",
+        reply_text=AsyncMock(),
+    )
+    update = SimpleNamespace(
+        effective_message=message,
+        effective_user=SimpleNamespace(id=456),
+    )
+    context = SimpleNamespace(
+        chat_data={"pending_menu_actions": {123: "add"}},
+        application=SimpleNamespace(
+            bot_data={"menu_actions": {"add": add_command}}
+        ),
+    )
+
+    asyncio.run(ux.handle_menu_text(update, context))
+
+    add_command.assert_not_awaited()
+    assert context.chat_data["pending_menu_actions"] == {123: "add"}

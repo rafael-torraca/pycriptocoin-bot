@@ -217,9 +217,9 @@ async def menu(
     update: Update,
     context: ContextTypes.DEFAULT_TYPE,
 ) -> None:
-    """Abre o menu principal."""
+    """Abre o menu principal e encerra uma entrada pendente."""
 
-    del context
+    context.user_data.pop("pending_menu_action", None)
 
     if update.effective_message is None:
         return

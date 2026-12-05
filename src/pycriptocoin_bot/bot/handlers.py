@@ -39,6 +39,7 @@ from pycriptocoin_bot.market.catalog import (
 from pycriptocoin_bot.bot.ux import (
     HELP_TEXT,
     build_alerts_screen,
+    build_assets_screen,
     send_main_menu,
 )
 
@@ -917,7 +918,7 @@ async def listar(
     update: Update,
     context: ContextTypes.DEFAULT_TYPE,
 ) -> None:
-    """Lista as criptomoedas monitoradas pelo usuário."""
+    """Lista as criptomoedas e apresenta ações para removê-las."""
 
     if update.effective_message is None:
         return
@@ -928,33 +929,16 @@ async def listar(
     ):
         return
 
-    settings = context.application.bot_data["settings"]
-
-    assets = list_watched_assets(
-        settings.database_path,
+    text, keyboard = build_assets_screen(
+        context,
         update.effective_user.id,
         update.effective_chat.id,
     )
 
-    if not assets:
-        await update.effective_message.reply_text(
-            "Você ainda não cadastrou criptomoedas.\n\n"
-            "Experimente: /adicionar bitcoin"
-        )
-        return
-
-    lines = [
-        "📋 CRIPTOMOEDAS MONITORADAS",
-        "",
-    ]
-
-    for asset in assets:
-        lines.append(
-            f"🪙 {asset.asset_name} ({asset.symbol})"
-        )
-
     await update.effective_message.reply_text(
-        "\n".join(lines)
+        text,
+        parse_mode=ParseMode.HTML,
+        reply_markup=keyboard,
     )
 
 

@@ -6,16 +6,6 @@ import httpx
 from pycriptocoin_bot.market.http import request_json
 
 
-ASSET_NAMES = {
-    "BTCUSDT": "Bitcoin",
-    "ETHUSDT": "Ethereum",
-    "SOLUSDT": "Solana",
-    "BNBUSDT": "BNB",
-    "ADAUSDT": "Cardano",
-    "XRPUSDT": "XRP",
-    "DOGEUSDT": "Dogecoin",
-}
-
 ASSET_NAMES_BY_CODE = {
     "BTC": "Bitcoin",
     "ETH": "Ethereum",

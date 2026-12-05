@@ -682,9 +682,7 @@ async def preco(
         f"📊 {asset_display_name} ({ticker.symbol})\n\n"
 
         f"💵 Último preço:\n"
-        f"{format_number(ticker.last_price)} {quote_asset}
-
-"
+        f"{format_number(ticker.last_price)} {quote_asset}\n\n"
 
         f"{emoji} Variação em 24h:\n"
         f"{percent_sign}"
@@ -692,24 +690,16 @@ async def preco(
 
         f"💹 Variação de preço:\n"
         f"{change_sign}"
-        f"{format_number(ticker.price_change)} {quote_asset}
-
-"
+        f"{format_number(ticker.price_change)} {quote_asset}\n\n"
 
         f"📈 Máxima em 24h:\n"
-        f"{format_number(ticker.high_price)} {quote_asset}
-
-"
+        f"{format_number(ticker.high_price)} {quote_asset}\n\n"
 
         f"📉 Mínima em 24h:\n"
-        f"{format_number(ticker.low_price)} {quote_asset}
-
-"
+        f"{format_number(ticker.low_price)} {quote_asset}\n\n"
 
         f"📦 Volume negociado:\n"
-        f"{format_number(ticker.quote_volume)} {quote_asset}
-
-"
+        f"{format_number(ticker.quote_volume)} {quote_asset}\n\n"
 
         "Fonte: Binance Spot"
     )

@@ -30,16 +30,43 @@ from pycriptocoin_bot.market.multi_timeframe import (
     get_multi_timeframe_analysis,
 )
 
+from pycriptocoin_bot.market.catalog import (
+    ASSET_ALIASES,
+    BinanceSymbolCatalog,
+    QUOTE_ASSET_PRIORITY,
+    normalize_symbol_query,
+)
 from pycriptocoin_bot.market.prices import (
-    ASSET_NAMES,
     BinanceAPIError,
     format_number,
     get_ticker_24h,
-    resolve_symbol,
 )
 
 
 logger = logging.getLogger(__name__)
+
+
+def get_symbol_catalog(context) -> BinanceSymbolCatalog:
+    """Obtém o catálogo compartilhado ou cria uma instância sob demanda."""
+
+    bot_data = context.application.bot_data
+    catalog = bot_data.get("symbol_catalog")
+
+    if catalog is None:
+        settings = bot_data["settings"]
+        catalog = BinanceSymbolCatalog(
+            base_url=settings.binance_base_url,
+            client=getattr(settings, "http_client", None),
+        )
+        bot_data["symbol_catalog"] = catalog
+
+    return catalog
+
+
+async def resolve_market_symbol(context, query: str):
+    """Resolve ticker, nome conhecido ou par Spot completo."""
+
+    return await get_symbol_catalog(context).resolve(query)
 
 
 # ============================================================
@@ -85,26 +112,29 @@ async def ajuda(
         "/start - Apresenta o bot e suas funcionalidades\n"
         "/ajuda - Exibe a lista de comandos disponíveis\n\n"
 
-        "<b>CONSULTA DE PREÇOS</b>\n"
-        "/preco bitcoin - Consulta o preço e as estatísticas do Bitcoin\n"
-        "/preco ethereum - Consulta o preço e as estatísticas do Ethereum\n"
-        "/preco solana - Consulta o preço e as estatísticas da Solana\n\n"
+        "<b>CONSULTA E PESQUISA DE ATIVOS</b>\n"
+        "/buscar link - Pesquisa pares Spot disponíveis na Binance\n"
+        "/preco BTCUSDT - Consulta preço e estatísticas de um par\n"
+        "/preco bitcoin - Seleciona automaticamente o par preferencial\n\n"
 
         "<b>ALERTAS DE PREÇO</b>\n"
         "/alertas - Lista todos os alertas de preço cadastrados\n"
-        "/alerta bitcoin abaixo 50000 - Avisa quando o Bitcoin cair abaixo de 50.000 USDT\n"
-        "/alerta bitcoin acima 60000 - Avisa quando o Bitcoin superar 60.000 USDT\n"
-        "/remover_alerta 1 - Exclui o alerta de preço identificado pelo número 1\n"
-        "/reativar_alerta 1 - Reativa o alerta de preço identificado pelo número 1\n\n"
+        "/alerta BTCUSDT abaixo 50000 - Alerta abaixo de 50.000 na moeda de cotação\n"
+        "/alerta ETHBTC acima 0.05 - Alerta acima de 0,05 BTC\n"
+        "/remover_alerta 1 - Exclui o alerta identificado pelo número 1\n"
+        "/reativar_alerta 1 - Reativa um alerta disparado\n\n"
 
         "<b>MONITORAMENTO DE CRIPTOMOEDAS</b>\n"
-        "/cadastrar bitcoin - Adiciona o Bitcoin à lista de monitoramento e gera uma análise técnica\n"
-        "/listar - Exibe todas as criptomoedas cadastradas para monitoramento\n"
-        "/remover bitcoin - Remove o Bitcoin da lista de monitoramento\n"
-        "/mercado - Apresenta um resumo das condições de mercado dos ativos acompanhados\n\n"
+        "/cadastrar LINKUSDT - Cadastra um par Spot e gera análise técnica\n"
+        "/cadastrar bitcoin - Cadastra o par preferencial do Bitcoin\n"
+        "/listar - Exibe os pares monitorados\n"
+        "/remover LINKUSDT - Remove um par do monitoramento\n"
+        "/mercado - Resume as condições dos ativos acompanhados\n\n"
 
         "<b>OBSERVAÇÕES</b>\n"
-        "Os preços e as metas dos alertas são expressos em USDT.\n"
+        "O catálogo é consultado dinamicamente na Binance e fica em cache por uma hora.\n"
+        "Use o par completo para escolher a moeda de cotação, por exemplo ETHBTC.\n"
+        "Os preços e as metas dos alertas usam a moeda de cotação do par escolhido.\n"
         "Utilize ponto ou vírgula para informar casas decimais.\n"
         "Os alertas são verificados automaticamente pelo monitor.",
 
@@ -522,6 +552,65 @@ def build_technical_report(
 # CONSULTA DE PREÇOS
 # ============================================================
 
+async def buscar(
+    update: Update,
+    context: ContextTypes.DEFAULT_TYPE,
+) -> None:
+    """Pesquisa pares Spot disponíveis na Binance."""
+
+    if update.effective_message is None:
+        return
+
+    if not context.args:
+        await update.effective_message.reply_text(
+            "Informe o nome, ticker ou par que deseja pesquisar.\n\n"
+            "Exemplos:\n"
+            "/buscar link\n"
+            "/buscar LTC\n"
+            "/buscar ETHBTC"
+        )
+        return
+
+    query = " ".join(context.args)
+
+    try:
+        matches = await get_symbol_catalog(context).search(
+            query,
+            limit=10,
+        )
+    except BinanceAPIError as error:
+        await update.effective_message.reply_text(
+            f"Não foi possível consultar o catálogo da Binance: {error}"
+        )
+        return
+
+    if not matches:
+        await update.effective_message.reply_text(
+            "Nenhum par Spot ativo encontrado para essa pesquisa."
+        )
+        return
+
+    lines = [
+        "🔎 PARES SPOT ENCONTRADOS",
+        "",
+    ]
+
+    for item in matches:
+        lines.append(
+            f"🪙 {item.asset_name} — {item.symbol} "
+            f"({item.base_asset}/{item.quote_asset})"
+        )
+
+    lines.extend([
+        "",
+        "Use o par completo para escolher a cotação:",
+        f"/preco {matches[0].symbol}",
+        f"/cadastrar {matches[0].symbol}",
+    ])
+
+    await update.effective_message.reply_text("\n".join(lines))
+
+
 async def preco(
     update: Update,
     context: ContextTypes.DEFAULT_TYPE,
@@ -538,22 +627,33 @@ async def preco(
         )
         return
 
-    symbol = resolve_symbol(context.args[0])
-
-    if symbol is None:
+    try:
+        market_symbol = await resolve_market_symbol(
+            context,
+            context.args[0],
+        )
+    except BinanceAPIError as error:
         await update.effective_message.reply_text(
-            "Criptomoeda não encontrada no catálogo.\n\n"
-            "Disponíveis: Bitcoin, Ethereum, Solana, "
-            "BNB, Cardano, XRP e Dogecoin."
+            f"Não foi possível consultar o catálogo da Binance: {error}"
         )
         return
 
+    if market_symbol is None:
+        await update.effective_message.reply_text(
+            "Par ou ativo não encontrado entre os pares Spot ativos.\n\n"
+            "Use /buscar seguido do ticker ou nome para pesquisar."
+        )
+        return
+
+    symbol = market_symbol.symbol
+    quote_asset = market_symbol.quote_asset
     settings = context.application.bot_data["settings"]
 
     try:
         ticker = await get_ticker_24h(
             symbol=symbol,
             base_url=settings.binance_base_url,
+            client=getattr(settings, "http_client", None),
         )
 
     except BinanceAPIError as error:
@@ -562,7 +662,7 @@ async def preco(
         )
         return
 
-    asset_display_name = ASSET_NAMES[symbol]
+    asset_display_name = market_symbol.asset_name
 
     if ticker.price_change_percent > 0:
         emoji = "🟢"
@@ -582,7 +682,9 @@ async def preco(
         f"📊 {asset_display_name} ({ticker.symbol})\n\n"
 
         f"💵 Último preço:\n"
-        f"{format_number(ticker.last_price)} USDT\n\n"
+        f"{format_number(ticker.last_price)} {quote_asset}
+
+"
 
         f"{emoji} Variação em 24h:\n"
         f"{percent_sign}"
@@ -590,16 +692,24 @@ async def preco(
 
         f"💹 Variação de preço:\n"
         f"{change_sign}"
-        f"{format_number(ticker.price_change)} USDT\n\n"
+        f"{format_number(ticker.price_change)} {quote_asset}
+
+"
 
         f"📈 Máxima em 24h:\n"
-        f"{format_number(ticker.high_price)} USDT\n\n"
+        f"{format_number(ticker.high_price)} {quote_asset}
+
+"
 
         f"📉 Mínima em 24h:\n"
-        f"{format_number(ticker.low_price)} USDT\n\n"
+        f"{format_number(ticker.low_price)} {quote_asset}
+
+"
 
         f"📦 Volume negociado:\n"
-        f"{format_number(ticker.quote_volume)} USDT\n\n"
+        f"{format_number(ticker.quote_volume)} {quote_asset}
+
+"
 
         "Fonte: Binance Spot"
     )
@@ -658,17 +768,27 @@ async def cadastrar(
         )
         return
 
-    symbol = resolve_symbol(context.args[0])
-
-    if symbol is None:
+    try:
+        market_symbol = await resolve_market_symbol(
+            context,
+            context.args[0],
+        )
+    except BinanceAPIError as error:
         await update.effective_message.reply_text(
-            "Criptomoeda não encontrada no catálogo."
+            f"Não foi possível consultar o catálogo da Binance: {error}"
         )
         return
 
-    settings = context.application.bot_data["settings"]
+    if market_symbol is None:
+        await update.effective_message.reply_text(
+            "Par ou ativo não encontrado entre os pares Spot ativos.\n\n"
+            "Use /buscar seguido do ticker ou nome para pesquisar."
+        )
+        return
 
-    asset_name = ASSET_NAMES[symbol]
+    symbol = market_symbol.symbol
+    settings = context.application.bot_data["settings"]
+    asset_name = market_symbol.asset_name
 
     created = add_watched_asset(
         db_path=settings.database_path,
@@ -680,12 +800,12 @@ async def cadastrar(
 
     if created:
         status_text = (
-            f"✅ {asset_name} cadastrada com sucesso!"
+            f"✅ {asset_name} ({symbol}) cadastrada com sucesso!"
         )
 
     else:
         status_text = (
-            f"ℹ️ {asset_name} já estava cadastrada."
+            f"ℹ️ {asset_name} ({symbol}) já estava cadastrada."
         )
 
     status_message = await update.effective_message.reply_text(
@@ -908,15 +1028,69 @@ async def remover(
         )
         return
 
-    symbol = resolve_symbol(context.args[0])
-
-    if symbol is None:
+    try:
+        market_symbol = await resolve_market_symbol(
+            context,
+            context.args[0],
+        )
+    except BinanceAPIError as error:
         await update.effective_message.reply_text(
-            "Criptomoeda não encontrada no catálogo."
+            f"Não foi possível consultar o catálogo da Binance: {error}"
         )
         return
 
     settings = context.application.bot_data["settings"]
+
+    if market_symbol is None:
+        # Um par pode deixar de negociar na Binance depois de ter sido
+        # cadastrado. Ainda assim, o usuário precisa conseguir removê-lo.
+        # Para isso, procuramos apenas na própria lista do usuário e só
+        # aceitamos um resultado inequívoco.
+        normalized_query = normalize_symbol_query(context.args[0])
+
+        if not normalized_query:
+            await update.effective_message.reply_text(
+                "Informe um ticker ou par válido para remover."
+            )
+            return
+
+        base_asset = ASSET_ALIASES.get(
+            normalized_query,
+            normalized_query,
+        )
+        existing_assets = list_watched_assets(
+            settings.database_path,
+            update.effective_user.id,
+            update.effective_chat.id,
+        )
+        matches = [
+            asset
+            for asset in existing_assets
+            if (
+                normalize_symbol_query(asset.symbol) == normalized_query
+                or normalize_symbol_query(asset.asset_name) == normalized_query
+                or any(
+                    normalize_symbol_query(asset.symbol)
+                    == f"{base_asset}{quote_asset}"
+                    for quote_asset in QUOTE_ASSET_PRIORITY
+                )
+            )
+        ]
+
+        if len(matches) != 1:
+            await update.effective_message.reply_text(
+                "Par não encontrado entre os pares Spot ativos ou não está "
+                "cadastrado.\n\n"
+                "Se o ativo já estiver na sua lista, informe o par completo "
+                "(por exemplo, /remover BTCUSDT)."
+            )
+            return
+
+        symbol = matches[0].symbol
+        asset_name = matches[0].asset_name
+    else:
+        symbol = market_symbol.symbol
+        asset_name = market_symbol.asset_name
 
     removed = remove_watched_asset(
         settings.database_path,
@@ -932,7 +1106,7 @@ async def remover(
         return
 
     await update.effective_message.reply_text(
-        f"✅ {ASSET_NAMES[symbol]} removida do monitoramento."
+        f"✅ {asset_name} ({symbol}) removida do monitoramento."
     )
 
 
@@ -968,13 +1142,27 @@ async def alerta(
     condition = context.args[1].lower()
     raw_price = context.args[2].replace(",", ".")
 
-    symbol = resolve_symbol(asset_name)
-
-    if symbol is None:
+    try:
+        market_symbol = await resolve_market_symbol(
+            context,
+            asset_name,
+        )
+    except BinanceAPIError as error:
         await update.effective_message.reply_text(
-            "Criptomoeda não encontrada no catálogo."
+            f"Não foi possível consultar o catálogo da Binance: {error}"
         )
         return
+
+    if market_symbol is None:
+        await update.effective_message.reply_text(
+            "Par ou ativo não encontrado entre os pares Spot ativos.\n\n"
+            "Use /buscar para pesquisar ou informe o par completo."
+        )
+        return
+
+    symbol = market_symbol.symbol
+    asset_name = market_symbol.asset_name
+    quote_asset = market_symbol.quote_asset
 
     if condition not in ("acima", "abaixo"):
         await update.effective_message.reply_text(
@@ -1011,7 +1199,7 @@ async def alerta(
         user_id=update.effective_user.id,
         chat_id=update.effective_chat.id,
         symbol=symbol,
-        asset_name=ASSET_NAMES[symbol],
+        asset_name=asset_name,
         target_price=target_price,
         direction=direction,
     )
@@ -1019,8 +1207,8 @@ async def alerta(
     await update.effective_message.reply_text(
         "✅ ALERTA CADASTRADO!\n\n"
         f"🆔 Identificação: #{alert_id}\n"
-        f"🪙 Ativo: {ASSET_NAMES[symbol]}\n"
-        f"🎯 Meta: {format_number(target_price)} USDT\n"
+        f"🪙 Ativo: {asset_name} ({symbol})\n"
+        f"🎯 Meta: {format_number(target_price)} {quote_asset}\n"
         f"📋 Condição: preço {condition}\n\n"
         f"⏱ Verificação: a cada "
         f"{settings.monitor_interval_seconds} segundos.\n\n"
@@ -1059,12 +1247,28 @@ async def alertas(
         )
         return
 
+    try:
+        catalog_symbols = await get_symbol_catalog(context).get_symbols()
+        quote_assets = {
+            item.symbol: item.quote_asset
+            for item in catalog_symbols
+        }
+    except BinanceAPIError:
+        logger.warning(
+            "Não foi possível atualizar a moeda de cotação dos alertas."
+        )
+        quote_assets = {}
+
     lines = [
         "🔔 SEUS ALERTAS DE PREÇO",
         "",
     ]
 
     for price_alert in alerts:
+        quote_asset = quote_assets.get(
+            price_alert.symbol,
+            "cotação indisponível",
+        )
 
         condition = (
             "acima de" if price_alert.direction == "above"
@@ -1080,7 +1284,7 @@ async def alertas(
             f"🆔 Alerta #{price_alert.id}",
             f"🪙 {price_alert.asset_name} ({price_alert.symbol})",
             f"🎯 {condition} "
-            f"{format_number(price_alert.target_price)} USDT",
+            f"{format_number(price_alert.target_price)} {quote_asset}",
             f"📌 Status: {status}",
             "",
         ])

@@ -30,7 +30,11 @@ from pycriptocoin_bot.market.multi_timeframe import (
     get_multi_timeframe_analysis,
 )
 
-from pycriptocoin_bot.market.catalog import BinanceSymbolCatalog
+from pycriptocoin_bot.market.catalog import (
+    ASSET_ALIASES,
+    BinanceSymbolCatalog,
+    normalize_symbol_query,
+)
 from pycriptocoin_bot.market.prices import (
     BinanceAPIError,
     format_number,
@@ -1034,15 +1038,47 @@ async def remover(
         )
         return
 
-    if market_symbol is None:
-        await update.effective_message.reply_text(
-            "Par ou ativo não encontrado entre os pares Spot ativos.\n\n"
-            "Use o símbolo completo para remover um par específico."
-        )
-        return
-
-    symbol = market_symbol.symbol
     settings = context.application.bot_data["settings"]
+
+    if market_symbol is None:
+        # Um par pode deixar de negociar na Binance depois de ter sido
+        # cadastrado. Ainda assim, o usuário precisa conseguir removê-lo.
+        # Para isso, procuramos apenas na própria lista do usuário e só
+        # aceitamos um resultado inequívoco.
+        normalized_query = normalize_symbol_query(context.args[0])
+        base_asset = ASSET_ALIASES.get(
+            normalized_query,
+            normalized_query,
+        )
+        existing_assets = list_watched_assets(
+            settings.database_path,
+            update.effective_user.id,
+            update.effective_chat.id,
+        )
+        matches = [
+            asset
+            for asset in existing_assets
+            if (
+                normalize_symbol_query(asset.symbol) == normalized_query
+                or normalize_symbol_query(asset.asset_name) == normalized_query
+                or normalize_symbol_query(asset.symbol).startswith(base_asset)
+            )
+        ]
+
+        if len(matches) != 1:
+            await update.effective_message.reply_text(
+                "Par não encontrado entre os pares Spot ativos ou não está "
+                "cadastrado.\n\n"
+                "Se o ativo já estiver na sua lista, informe o par completo "
+                "(por exemplo, /remover BTCUSDT)."
+            )
+            return
+
+        symbol = matches[0].symbol
+        asset_name = matches[0].asset_name
+    else:
+        symbol = market_symbol.symbol
+        asset_name = market_symbol.asset_name
 
     removed = remove_watched_asset(
         settings.database_path,
@@ -1058,7 +1094,7 @@ async def remover(
         return
 
     await update.effective_message.reply_text(
-        f"✅ {market_symbol.asset_name} ({symbol}) removida do monitoramento."
+        f"✅ {asset_name} ({symbol}) removida do monitoramento."
     )
 
 

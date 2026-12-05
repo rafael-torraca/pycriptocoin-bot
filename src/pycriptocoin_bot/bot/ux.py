@@ -654,6 +654,9 @@ async def handle_menu_text(
         )
         return
 
+    if action == "alert_create":
+        command_context.args = user_input.split()
+
     await action_handler(update, command_context)
 
 

@@ -1,9 +1,11 @@
 """Navegação e experiência de uso do PyCriptoCoinBot no Telegram."""
 
 from html import escape
+from types import SimpleNamespace
 
 from telegram import (
     BotCommand,
+    ForceReply,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
     Update,
@@ -21,6 +23,7 @@ from pycriptocoin_bot.database.connection import (
 BOT_COMMANDS = (
     BotCommand("start", "Iniciar o bot"),
     BotCommand("menu", "Abrir o menu principal"),
+    BotCommand("cancelar", "Cancelar uma ação em andamento"),
     BotCommand("ajuda", "Ver instruções e exemplos"),
     BotCommand("adicionar", "Adicionar uma criptomoeda"),
     BotCommand("ativos", "Ver suas criptomoedas"),
@@ -266,6 +269,7 @@ async def menu_callback(
     action = (query.data or "").partition(":")[2]
 
     if action == "home":
+        context.user_data.pop("pending_menu_action", None)
         await query.edit_message_text(
             MAIN_MENU_TEXT,
             parse_mode="HTML",
@@ -386,33 +390,47 @@ async def menu_callback(
         )
         return
 
-    screens = {
+    prompts = {
         "add": (
-            "<b>➕ ADICIONAR CRIPTOMOEDA</b>\n\n"
-            "Adicione um ativo à sua lista e receba a análise técnica inicial.\n\n"
-            "Exemplos:\n"
-            "<code>/adicionar bitcoin</code>\n"
-            "<code>/adicionar LINKUSDT</code>"
+            "Qual criptomoeda deseja adicionar?\n"
+            "Informe o nome, ticker ou par completo. Ex.: bitcoin ou BTCUSDT",
+            "Nome, ticker ou par",
         ),
         "analyze": (
-            "<b>📊 ANÁLISE PONTUAL</b>\n\n"
-            "Consulte uma análise técnica sem adicionar o ativo à sua lista.\n\n"
-            "Exemplo:\n"
-            "<code>/analisar ethereum</code>"
+            "Qual criptomoeda deseja analisar?\n"
+            "A consulta não adicionará o ativo à sua lista.",
+            "Nome, ticker ou par",
         ),
         "quote": (
-            "<b>💱 CONSULTAR COTAÇÃO</b>\n\n"
-            "Consulte preço e estatísticas de 24 horas.\n\n"
-            "Exemplos:\n"
-            "<code>/cotacao bitcoin</code>\n"
-            "<code>/cotacao ETHBTC</code>"
+            "Qual cotação deseja consultar? Ex.: bitcoin ou ETHBTC",
+            "Nome, ticker ou par",
         ),
         "search": (
-            "<b>🔎 BUSCAR ATIVOS</b>\n\n"
-            "Pesquise os pares Spot disponíveis na Binance.\n\n"
-            "Exemplo:\n"
-            "<code>/buscar link</code>"
+            "Qual ativo deseja pesquisar na Binance? Ex.: link",
+            "Nome ou ticker para pesquisar",
         ),
+    }
+
+    if action in prompts:
+        prompt, placeholder = prompts[action]
+        context.user_data["pending_menu_action"] = action
+        await query.edit_message_text(
+            "⌨️ Vamos fazer isso. Responda à mensagem abaixo.\n"
+            "Digite <code>cancelar</code> para interromper.",
+            parse_mode="HTML",
+            reply_markup=back_to_menu_keyboard(),
+        )
+        if query.message is not None:
+            await query.message.reply_text(
+                prompt,
+                reply_markup=ForceReply(
+                    selective=True,
+                    input_field_placeholder=placeholder,
+                ),
+            )
+        return
+
+    screens = {
         "settings": (
             "<b>⚙️ CONFIGURAÇÕES E NOTIFICAÇÕES</b>\n\n"
             "• Mudanças de classificação: notificações automáticas "
@@ -449,3 +467,66 @@ async def menu_callback(
         parse_mode="HTML",
         reply_markup=back_to_menu_keyboard(),
     )
+
+
+
+async def handle_menu_text(
+    update: Update,
+    context: ContextTypes.DEFAULT_TYPE,
+) -> None:
+    """Encaminha a resposta de um botão para o comando correspondente."""
+
+    message = update.effective_message
+    if message is None or not message.text:
+        return
+
+    action = context.user_data.pop("pending_menu_action", None)
+    if action is None:
+        return
+
+    user_input = message.text.strip()
+    if not user_input:
+        await message.reply_text("Informe um nome ou ticker válido.")
+        return
+
+    if user_input.casefold() == "cancelar":
+        await message.reply_text(
+            "Ação cancelada. Use /menu para voltar às opções."
+        )
+        return
+
+    command_context = SimpleNamespace(
+        args=[user_input],
+        application=context.application,
+    )
+
+    if action == "add":
+        from pycriptocoin_bot.bot.handlers import cadastrar
+
+        await cadastrar(update, command_context)
+    elif action == "analyze":
+        from pycriptocoin_bot.bot.analysis_handlers import analisar
+
+        await analisar(update, command_context)
+    elif action == "quote":
+        from pycriptocoin_bot.bot.handlers import preco
+
+        await preco(update, command_context)
+    elif action == "search":
+        from pycriptocoin_bot.bot.handlers import buscar
+
+        await buscar(update, command_context)
+
+
+async def cancelar(
+    update: Update,
+    context: ContextTypes.DEFAULT_TYPE,
+) -> None:
+    """Cancela uma entrada solicitada pelo menu."""
+
+    context.user_data.pop("pending_menu_action", None)
+
+    if update.effective_message is not None:
+        await update.effective_message.reply_text(
+            "Ação cancelada. Use /menu para voltar às opções."
+        )

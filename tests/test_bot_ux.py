@@ -220,5 +220,6 @@ def test_alerts_screen_provides_reactivate_and_remove_buttons(monkeypatch):
     }
 
     assert "Alerta #7" in text
+    assert "USDT" in text
     assert "menu:alert_reactivate:7" in callback_data
     assert "menu:alert_remove:7" in callback_data

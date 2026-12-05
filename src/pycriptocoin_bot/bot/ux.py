@@ -1,5 +1,6 @@
 """Navegação e experiência de uso do PyCriptoCoinBot no Telegram."""
 
+import logging
 from html import escape
 from types import SimpleNamespace
 
@@ -18,6 +19,10 @@ from pycriptocoin_bot.database.connection import (
     reactivate_price_alert,
     remove_price_alert,
 )
+from pycriptocoin_bot.market.prices import format_number
+
+
+logger = logging.getLogger(__name__)
 
 
 BOT_COMMANDS = (
@@ -143,15 +148,35 @@ def back_to_menu_keyboard() -> InlineKeyboardMarkup:
     )
 
 
-def build_alerts_screen(
-    db_path,
+async def build_alerts_screen(
+    context,
     user_id: int,
     chat_id: int,
     feedback: str | None = None,
 ) -> tuple[str, InlineKeyboardMarkup]:
-    """Monta a lista de alertas com botões de gerenciamento."""
+    """Monta a lista de alertas com moeda de cotação e botões de gestão."""
 
-    alerts = list_price_alerts(db_path, user_id, chat_id)
+    settings = context.application.bot_data["settings"]
+    alerts = list_price_alerts(
+        settings.database_path,
+        user_id,
+        chat_id,
+    )
+
+    try:
+        from pycriptocoin_bot.bot.handlers import get_symbol_catalog
+
+        catalog_symbols = await get_symbol_catalog(context).get_symbols()
+        quote_assets = {
+            item.symbol: item.quote_asset
+            for item in catalog_symbols
+        }
+    except Exception:
+        logger.exception(
+            "Não foi possível consultar as moedas de cotação dos alertas."
+        )
+        quote_assets = {}
+
     lines = ["<b>🔔 SEUS ALERTAS DE PREÇO</b>", ""]
     keyboard = []
 
@@ -169,10 +194,15 @@ def build_alerts_screen(
         for item in alerts:
             condition = "acima de" if item.direction == "above" else "abaixo de"
             status = "🟢 Ativo" if item.active else "⚪ Disparado / inativo"
+            quote_asset = quote_assets.get(
+                item.symbol,
+                "cotação indisponível",
+            )
             lines.extend([
                 f"<b>Alerta #{item.id}</b>",
                 f"{escape(item.asset_name)} ({escape(item.symbol)})",
-                f"Meta: {condition} {escape(str(item.target_price))}",
+                f"Meta: {condition} {format_number(item.target_price)} "
+                f"{escape(quote_asset)}",
                 f"Status: {status}",
                 "",
             ])
@@ -200,7 +230,7 @@ def build_alerts_screen(
         )
     ])
 
-    return "\n".join(lines), InlineKeyboardMarkup(keyboard)
+    return "\\n".join(lines), InlineKeyboardMarkup(keyboard)
 
 
 async def send_main_menu(message) -> None:
@@ -324,8 +354,8 @@ async def menu_callback(
             return
 
         settings = context.application.bot_data["settings"]
-        text, keyboard = build_alerts_screen(
-            settings.database_path,
+        text, keyboard = await build_alerts_screen(
+            context,
             update.effective_user.id,
             update.effective_chat.id,
         )
@@ -378,8 +408,8 @@ async def menu_callback(
                 else f"⚠️ O alerta #{alert_id} não pode ser reativado."
             )
 
-        text, keyboard = build_alerts_screen(
-            settings.database_path,
+        text, keyboard = await build_alerts_screen(
+            context,
             update.effective_user.id,
             update.effective_chat.id,
             feedback=feedback,

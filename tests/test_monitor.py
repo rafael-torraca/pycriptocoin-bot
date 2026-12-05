@@ -410,3 +410,28 @@ def test_classification_continues_when_price_alert_processing_fails(
     check_price_alerts_mock.assert_awaited_once()
 
     classification_mock.assert_awaited_once()
+
+
+
+def test_cache_cleanup_removes_entries_older_than_retention(monkeypatch):
+    calls = {}
+
+    def fake_clear_expired_analysis_cache(database_path, older_than):
+        calls["database_path"] = database_path
+        calls["older_than"] = older_than
+        return 3
+
+    monkeypatch.setattr(
+        monitor,
+        "clear_expired_analysis_cache",
+        fake_clear_expired_analysis_cache,
+    )
+
+    removed = monitor.cleanup_stale_analysis_cache(
+        database_path="analysis.db",
+        now=100000.0,
+    )
+
+    assert removed == 3
+    assert calls["database_path"] == "analysis.db"
+    assert calls["older_than"] == 100000.0 - monitor.CACHE_RETENTION_SECONDS

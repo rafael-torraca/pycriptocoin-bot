@@ -528,7 +528,6 @@ async def menu_callback(
             await query.message.reply_text(
                 prompt,
                 reply_markup=ForceReply(
-                    selective=True,
                     input_field_placeholder=placeholder,
                 ),
             )

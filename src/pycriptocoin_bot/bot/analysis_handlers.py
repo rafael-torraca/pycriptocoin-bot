@@ -7,10 +7,10 @@ from telegram import Update
 from telegram.constants import ParseMode
 from telegram.ext import ContextTypes
 
-from pycriptocoin_bot.bot.handlers import (
+from pycriptocoin_bot.bot.market_access import resolve_market_symbol
+from pycriptocoin_bot.bot.technical_reports import (
     analyze_asset,
     build_technical_report,
-    resolve_market_symbol,
 )
 from pycriptocoin_bot.market.prices import BinanceAPIError
 from pycriptocoin_bot.bot.presentation import (

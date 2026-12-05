@@ -6,7 +6,7 @@ Bot de monitoramento e análise técnica de criptomoedas pelo Telegram, desenvol
 
 ## Funcionalidades
 
-- Menu principal interativo com botões para as funções mais utilizadas.
+- Menu principal interativo com botões e solicitação direta de dados para as ações mais comuns.
 - Comandos do Telegram organizados por finalidade e apresentados com descrições.
 - Análise pontual de qualquer par Spot sem adicioná-lo à lista de acompanhamento.
 - Consulta de preço e estatísticas de 24 horas.
@@ -22,12 +22,13 @@ Bot de monitoramento e análise técnica de criptomoedas pelo Telegram, desenvol
 
 ## Comandos do Telegram
 
-O comando `/start` abre o menu principal. O usuário também pode digitar `/menu` a qualquer momento para retornar à navegação.
+O comando `/start` abre o menu principal. Os botões de adicionar, analisar, cotar e pesquisar solicitam diretamente o nome ou ticker; digite `cancelar` ou use `/cancelar` para interromper. O usuário também pode digitar `/menu` a qualquer momento para retornar à navegação.
 
 | Comando | Descrição |
 |---|---|
 | `/start` | Inicia o bot e abre o menu principal. |
 | `/menu` | Abre novamente o menu interativo. |
+| `/cancelar` | Interrompe uma ação iniciada pelo menu. |
 | `/ajuda` | Apresenta os comandos organizados por finalidade. |
 | `/adicionar bitcoin` | Adiciona o Bitcoin à lista e apresenta a análise inicial. |
 | `/ativos` | Lista as criptomoedas acompanhadas. |

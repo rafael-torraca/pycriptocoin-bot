@@ -17,6 +17,7 @@ def test_primary_telegram_commands_use_user_friendly_names():
     assert {
         "start",
         "menu",
+        "cancelar",
         "ajuda",
         "adicionar",
         "ativos",

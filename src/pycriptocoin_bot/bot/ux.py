@@ -601,27 +601,16 @@ async def handle_menu_text(
         application=context.application,
     )
 
-    if action == "add":
-        from pycriptocoin_bot.bot.handlers import adicionar
+    menu_actions = context.application.bot_data.get("menu_actions", {})
+    action_handler = menu_actions.get(action)
 
-        await adicionar(update, command_context)
-    elif action == "analyze":
-        from pycriptocoin_bot.bot.analysis_handlers import analisar
+    if action_handler is None:
+        await message.reply_text(
+            "Esta ação não está disponível no momento. Use /menu para continuar."
+        )
+        return
 
-        await analisar(update, command_context)
-    elif action == "quote":
-        from pycriptocoin_bot.bot.handlers import cotacao
-
-        await cotacao(update, command_context)
-    elif action == "search":
-        from pycriptocoin_bot.bot.handlers import buscar
-
-        await buscar(update, command_context)
-    elif action == "alert_create":
-        from pycriptocoin_bot.bot.handlers import alerta
-
-        command_context.args = user_input.split()
-        await alerta(update, command_context)
+    await action_handler(update, command_context)
 
 
 async def cancelar(

@@ -64,15 +64,33 @@ async def check_price_alerts(
         else:
             condition = "igual ou inferior a"
 
+        # O catálogo fornece a moeda de cotação do par (USDT, BTC, USDC etc.).
+        # O fallback USDT preserva a compatibilidade de testes e integrações
+        # antigas que ainda não inicializam o catálogo dinâmico.
+        catalog = application.bot_data.get("symbol_catalog")
+        quote_asset = "USDT" if catalog is None else "cotação não identificada"
+
+        if catalog is not None:
+            try:
+                market_symbol = await catalog.get_symbol(alert.symbol)
+                if market_symbol is not None:
+                    quote_asset = market_symbol.quote_asset
+            except Exception:
+                logger.warning(
+                    "Não foi possível obter a moeda de cotação de %s.",
+                    alert.symbol,
+                    exc_info=True,
+                )
+
         message = (
             "🚨 ALERTA DE PREÇO ATINGIDO!\n\n"
             f"🪙 {alert.asset_name} ({alert.symbol})\n\n"
             f"🎯 Meta configurada: "
-            f"{format_number(alert.target_price)} USDT\n\n"
+            f"{format_number(alert.target_price)} {quote_asset}\n\n"
             f"📋 Condição: preço {condition} "
-            f"{format_number(alert.target_price)} USDT\n\n"
+            f"{format_number(alert.target_price)} {quote_asset}\n\n"
             f"💵 Preço atual: "
-            f"{format_number(current_price)} USDT\n\n"
+            f"{format_number(current_price)} {quote_asset}\n\n"
             f"🆔 Alerta: #{alert.id}\n\n"
             "O alerta foi desativado automaticamente."
         )

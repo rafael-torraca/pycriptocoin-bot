@@ -86,6 +86,7 @@ async def monitor_cycle(
                 current_price = await get_current_price(
                     symbol=symbol,
                     base_url=settings.binance_base_url,
+                    client=settings.http_client,
                 )
 
                 await check_price_alerts(

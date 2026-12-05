@@ -561,7 +561,7 @@ async def buscar(
             "Informe o nome, ticker ou par que deseja pesquisar.\n\n"
             "Exemplos:\n"
             "/buscar link\n"
-            "/buscar litecoin\n"
+            "/buscar LTC\n"
             "/buscar ETHBTC"
         )
         return

@@ -14,7 +14,7 @@ from pycriptocoin_bot.bot.ux import (
 def test_primary_telegram_commands_use_user_friendly_names():
     commands = {item.command for item in BOT_COMMANDS}
 
-    assert {
+    assert commands == {
         "start",
         "menu",
         "cancelar",
@@ -29,9 +29,7 @@ def test_primary_telegram_commands_use_user_friendly_names():
         "alerta",
         "alertas",
         "configuracoes",
-    }.issubset(commands)
-
-    assert not {"cadastrar", "listar", "preco"}.intersection(commands)
+    }
 
 
 def test_main_menu_exposes_the_main_user_actions():
@@ -60,7 +58,6 @@ def test_help_text_explains_the_new_command_vocabulary():
     assert "/ativos" in HELP_TEXT
     assert "/analisar ethereum" in HELP_TEXT
     assert "/cotacao bitcoin" in HELP_TEXT
-    assert "/cadastrar" in HELP_TEXT
 
 
 def test_analisar_generates_a_report_without_registering_the_asset(monkeypatch):
@@ -151,7 +148,7 @@ def test_menu_text_dispatches_the_selected_action(monkeypatch):
     from pycriptocoin_bot.bot import handlers
 
     add_command = AsyncMock()
-    monkeypatch.setattr(handlers, "cadastrar", add_command)
+    monkeypatch.setattr(handlers, "adicionar", add_command)
 
     message = SimpleNamespace(
         text="BTCUSDT",

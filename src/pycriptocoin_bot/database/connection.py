@@ -28,6 +28,8 @@ def database_connection(
     )
 
     connection.row_factory = sqlite3.Row
+    connection.execute("PRAGMA busy_timeout = 10000")
+    connection.execute("PRAGMA foreign_keys = ON")
 
     try:
         yield connection
@@ -50,6 +52,10 @@ def initialize_database(db_path: Path) -> None:
     """
 
     with database_connection(db_path) as connection:
+        # WAL melhora a convivência entre leitores e o escritor do monitor.
+        # O SQLite mantém a recuperação transacional após encerramento abrupto.
+        connection.execute("PRAGMA journal_mode = WAL")
+        connection.execute("PRAGMA synchronous = NORMAL")
 
         connection.execute("""
             CREATE TABLE IF NOT EXISTS watched_assets (

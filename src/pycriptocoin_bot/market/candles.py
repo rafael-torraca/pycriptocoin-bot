@@ -1,10 +1,10 @@
-
 import time
 from decimal import Decimal, InvalidOperation
 
 import httpx
 
 from pycriptocoin_bot.database.models import MarketCandle
+from pycriptocoin_bot.market.http import request_json
 from pycriptocoin_bot.market.prices import BinanceAPIError
 
 
@@ -13,11 +13,9 @@ async def get_closed_candles(
     base_url: str,
     interval: str = "1m",
     limit: int = 100,
+    client: httpx.AsyncClient | None = None,
 ) -> list[MarketCandle]:
-    """
-    Consulta candles da Binance e retorna somente
-    os candles que já foram encerrados.
-    """
+    """Consulta candles fechados, reutilizando o cliente HTTP fornecido."""
 
     if not 1 <= limit <= 1000:
         raise ValueError("O limite deve estar entre 1 e 1000.")
@@ -25,34 +23,22 @@ async def get_closed_candles(
     url = f"{base_url.rstrip('/')}/api/v3/klines"
 
     try:
-        async with httpx.AsyncClient(timeout=10.0) as client:
-
-            response = await client.get(
-                url,
-                params={
-                    "symbol": symbol,
-                    "interval": interval,
-                    "limit": limit,
-                },
-            )
-
-            response.raise_for_status()
-            data = response.json()
-
+        data = await request_json(
+            url,
+            {
+                "symbol": symbol,
+                "interval": interval,
+                "limit": limit,
+            },
+            client,
+        )
     except httpx.HTTPStatusError as error:
         raise BinanceAPIError(
-            f"A Binance respondeu com HTTP "
-            f"{error.response.status_code}."
+            f"A Binance respondeu com HTTP {error.response.status_code}."
         ) from error
-
     except httpx.RequestError as error:
         raise BinanceAPIError(
             "Não foi possível consultar os candles da Binance."
-        ) from error
-
-    except ValueError as error:
-        raise BinanceAPIError(
-            "A Binance retornou uma resposta inválida."
         ) from error
 
     if not isinstance(data, list):
@@ -61,19 +47,16 @@ async def get_closed_candles(
         )
 
     current_time_ms = int(time.time() * 1000)
-
     candles = []
 
     try:
         for item in data:
-
             if not isinstance(item, list) or len(item) < 8:
                 continue
 
             open_time = int(item[0])
             close_time = int(item[6])
 
-            # Ignora o candle que ainda está em formação.
             if close_time >= current_time_ms:
                 continue
 
@@ -87,7 +70,7 @@ async def get_closed_candles(
                 quote_volume=Decimal(item[7]),
             )
 
-            prices = (
+            values = (
                 candle.open_price,
                 candle.high_price,
                 candle.low_price,
@@ -95,7 +78,7 @@ async def get_closed_candles(
                 candle.quote_volume,
             )
 
-            if not all(value.is_finite() for value in prices):
+            if not all(value.is_finite() for value in values):
                 continue
 
             if (

@@ -1,0 +1,33 @@
+[Unit]
+Description=PyCriptoCoinBot Telegram service
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=pycriptocoin
+Group=pycriptocoin
+WorkingDirectory=/opt/pycriptocoin-bot
+
+Environment=PYTHONUNBUFFERED=1
+Environment=DATABASE_PATH=/var/lib/pycriptocoin-bot/crypto_alert.db
+Environment=DATABASE_BACKUP_DIR=/var/backups/pycriptocoin-bot
+Environment=DATABASE_BACKUP_RETENTION_DAYS=14
+Environment=LOG_FILE_PATH=/var/log/pycriptocoin-bot/pycriptocoin-bot.log
+
+ExecStart=/opt/pycriptocoin-bot/.venv/bin/python -m pycriptocoin_bot
+
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=45
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/pycriptocoin-bot
+ReadWritePaths=/var/log/pycriptocoin-bot
+ReadWritePaths=/var/backups/pycriptocoin-bot
+
+[Install]
+WantedBy=multi-user.target

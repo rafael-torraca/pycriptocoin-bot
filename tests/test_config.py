@@ -8,6 +8,10 @@ CONFIG_KEYS = (
     "BINANCE_BASE_URL",
     "MONITOR_INTERVAL_SECONDS",
     "DATABASE_PATH",
+    "DATABASE_BACKUP_DIR",
+    "DATABASE_BACKUP_RETENTION_DAYS",
+    "LOG_LEVEL",
+    "LOG_FILE_PATH",
     "SMART_RSI_PERIOD",
     "TECHNICAL_EMA_SHORT_PERIOD",
     "TECHNICAL_EMA_MEDIUM_PERIOD",
@@ -25,7 +29,6 @@ def isolated_environment(monkeypatch):
         monkeypatch.delenv(key, raising=False)
 
     monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "test-token")
-
     monkeypatch.setattr(
         config,
         "load_dotenv",
@@ -41,6 +44,14 @@ def test_load_settings_uses_current_defaults():
     assert settings.monitor_interval_seconds == 60
     assert settings.database_path == (
         config.PROJECT_ROOT / "data" / "crypto_alert.db"
+    )
+    assert settings.database_backup_dir == (
+        config.PROJECT_ROOT / "backups"
+    )
+    assert settings.database_backup_retention_days == 14
+    assert settings.log_level == "INFO"
+    assert settings.log_file_path == (
+        config.PROJECT_ROOT / "logs" / "pycriptocoin-bot.log"
     )
 
     assert settings.smart_rsi_period == 14
@@ -60,8 +71,18 @@ def test_load_settings_requires_telegram_token(monkeypatch):
         config.load_settings()
 
 
-def test_load_settings_rejects_invalid_binance_url(monkeypatch):
-    monkeypatch.setenv("BINANCE_BASE_URL", "not-a-url")
+@pytest.mark.parametrize(
+    "url",
+    [
+        "not-a-url",
+        "ftp://example.com",
+        "https://user:password@example.com",
+        "https://example.com?token=secret",
+        "https://example.com#fragment",
+    ],
+)
+def test_load_settings_rejects_invalid_binance_url(monkeypatch, url):
+    monkeypatch.setenv("BINANCE_BASE_URL", url)
 
     with pytest.raises(RuntimeError, match="BINANCE_BASE_URL"):
         config.load_settings()
@@ -71,6 +92,16 @@ def test_load_settings_rejects_non_positive_monitor_interval(monkeypatch):
     monkeypatch.setenv("MONITOR_INTERVAL_SECONDS", "0")
 
     with pytest.raises(RuntimeError, match="MONITOR_INTERVAL_SECONDS"):
+        config.load_settings()
+
+
+def test_load_settings_rejects_invalid_backup_retention(monkeypatch):
+    monkeypatch.setenv("DATABASE_BACKUP_RETENTION_DAYS", "0")
+
+    with pytest.raises(
+        RuntimeError,
+        match="DATABASE_BACKUP_RETENTION_DAYS",
+    ):
         config.load_settings()
 
 
@@ -93,6 +124,13 @@ def test_load_settings_rejects_insufficient_candle_history(monkeypatch):
     monkeypatch.setenv("TECHNICAL_CANDLE_LIMIT", "200")
 
     with pytest.raises(RuntimeError, match="TECHNICAL_CANDLE_LIMIT"):
+        config.load_settings()
+
+
+def test_load_settings_rejects_invalid_log_level(monkeypatch):
+    monkeypatch.setenv("LOG_LEVEL", "VERBOSE")
+
+    with pytest.raises(RuntimeError, match="LOG_LEVEL"):
         config.load_settings()
 
 

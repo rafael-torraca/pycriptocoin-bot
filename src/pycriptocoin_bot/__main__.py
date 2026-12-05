@@ -9,6 +9,8 @@ from telegram.ext import (
     Application,
     CallbackQueryHandler,
     CommandHandler,
+    MessageHandler,
+    filters,
 )
 
 from pycriptocoin_bot.bot.analysis_handlers import analisar
@@ -29,7 +31,9 @@ from pycriptocoin_bot.bot.handlers import (
 from pycriptocoin_bot.bot.market_handlers import mercado
 from pycriptocoin_bot.bot.ux import (
     BOT_COMMANDS,
+    cancelar,
     configuracoes,
+    handle_menu_text,
     menu,
     menu_callback,
 )
@@ -127,6 +131,7 @@ def main() -> None:
     handlers = (
         ("start", start),
         ("menu", menu),
+        ("cancelar", cancelar),
         ("ajuda", ajuda),
         ("adicionar", cadastrar),
         ("cadastrar", cadastrar),  # Alias legado.
@@ -150,6 +155,9 @@ def main() -> None:
 
     application.add_handler(
         CallbackQueryHandler(menu_callback, pattern=r"^menu:")
+    )
+    application.add_handler(
+        MessageHandler(filters.TEXT & ~filters.COMMAND, handle_menu_text)
     )
 
     application.add_error_handler(handle_error)

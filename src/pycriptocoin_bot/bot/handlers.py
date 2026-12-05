@@ -41,6 +41,7 @@ from pycriptocoin_bot.bot.presentation import (
 )
 from pycriptocoin_bot.bot.ux import (
     HELP_TEXT,
+    pop_pending_menu_action,
     build_alerts_screen,
     build_assets_screen,
     send_main_menu,
@@ -62,7 +63,8 @@ async def start(
 ) -> None:
     """Inicia o bot e apresenta o menu principal."""
 
-    context.chat_data.pop("pending_menu_action", None)
+    if update.effective_user is not None:
+        pop_pending_menu_action(context, update.effective_user.id)
 
     if update.effective_message is None:
         return

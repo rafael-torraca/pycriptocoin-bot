@@ -36,20 +36,40 @@ async def check_price_alerts(
     application: Application,
     symbol: str,
     current_price: Decimal,
+    active_alerts=None,
 ) -> None:
-    """Verifica e dispara os alertas de um ativo."""
+    """Verifica e dispara os alertas ativos de um par."""
 
     settings = application.bot_data["settings"]
-
-    alerts = get_all_active_price_alerts(
-        settings.database_path
+    alerts = (
+        active_alerts
+        if active_alerts is not None
+        else get_all_active_price_alerts(settings.database_path)
     )
+    matching_alerts = [
+        alert for alert in alerts
+        if alert.symbol == symbol
+    ]
 
-    for alert in alerts:
+    if not matching_alerts:
+        return
 
-        if alert.symbol != symbol:
-            continue
+    quote_asset = "cotação não identificada"
+    catalog = application.bot_data.get("symbol_catalog")
 
+    if catalog is not None:
+        try:
+            market_symbol = await catalog.get_symbol(symbol)
+            if market_symbol is not None:
+                quote_asset = market_symbol.quote_asset
+        except Exception:
+            logger.warning(
+                "Não foi possível obter a moeda de cotação de %s.",
+                symbol,
+                exc_info=True,
+            )
+
+    for alert in matching_alerts:
         triggered = is_price_alert_triggered(
             direction=alert.direction,
             current_price=current_price,
@@ -59,27 +79,11 @@ async def check_price_alerts(
         if not triggered:
             continue
 
-        if alert.direction == "above":
-            condition = "igual ou superior a"
-        else:
-            condition = "igual ou inferior a"
-
-        # A moeda de cotação precisa vir do catálogo Spot. Nunca presumimos
-        # USDT, pois o par pode usar BTC, USDC, EUR ou outra cotação.
-        catalog = application.bot_data.get("symbol_catalog")
-        quote_asset = "cotação não identificada"
-
-        if catalog is not None:
-            try:
-                market_symbol = await catalog.get_symbol(alert.symbol)
-                if market_symbol is not None:
-                    quote_asset = market_symbol.quote_asset
-            except Exception:
-                logger.warning(
-                    "Não foi possível obter a moeda de cotação de %s.",
-                    alert.symbol,
-                    exc_info=True,
-                )
+        condition = (
+            "igual ou superior a"
+            if alert.direction == "above"
+            else "igual ou inferior a"
+        )
 
         message = (
             "🚨 ALERTA DE PREÇO ATINGIDO!\n\n"
@@ -99,7 +103,6 @@ async def check_price_alerts(
                 chat_id=alert.chat_id,
                 text=message,
             )
-
         except TelegramError:
             logger.exception(
                 "Falha ao enviar o alerta #%s.",
@@ -107,7 +110,7 @@ async def check_price_alerts(
             )
             continue
 
-        # Desativa depois que o Telegram aceitar o envio.
+        # Desativa somente depois que o Telegram aceitar o envio.
         mark_price_alert_triggered(
             db_path=settings.database_path,
             alert_id=alert.id,

@@ -602,7 +602,7 @@ async def handle_menu_text(
     )
 
     if action == "add":
-        from pycriptocoin_bot.bot.handlers import cadastrar
+        from pycriptocoin_bot.bot.handlers import adicionar
 
         await adicionar(update, command_context)
     elif action == "analyze":
@@ -610,7 +610,7 @@ async def handle_menu_text(
 
         await analisar(update, command_context)
     elif action == "quote":
-        from pycriptocoin_bot.bot.handlers import preco
+        from pycriptocoin_bot.bot.handlers import cotacao
 
         await cotacao(update, command_context)
     elif action == "search":

@@ -1184,9 +1184,8 @@ async def alertas(
     ):
         return
 
-    settings = context.application.bot_data["settings"]
-    text, keyboard = build_alerts_screen(
-        settings.database_path,
+    text, keyboard = await build_alerts_screen(
+        context,
         update.effective_user.id,
         update.effective_chat.id,
     )

@@ -68,7 +68,7 @@ async def mercado(
             "📊 RESUMO DO MERCADO\n\n"
             "Você ainda não possui criptomoedas monitoradas.\n\n"
             "Para começar, utilize:\n"
-            "/cadastrar bitcoin"
+            "/adicionar bitcoin"
         )
 
         return

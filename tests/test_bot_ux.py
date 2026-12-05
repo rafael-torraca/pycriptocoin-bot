@@ -3,6 +3,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 from pycriptocoin_bot.bot import analysis_handlers
+from pycriptocoin_bot.bot import ux
 from pycriptocoin_bot.bot.ux import (
     BOT_COMMANDS,
     HELP_TEXT,
@@ -122,3 +123,83 @@ def test_analisar_generates_a_report_without_registering_the_asset(monkeypatch):
     assert "ANÁLISE PONTUAL" in report
     assert "Este ativo não foi adicionado à sua lista." in report
     assert "Tendência de alta" in report
+
+
+
+def test_menu_add_button_requests_a_ticker_with_force_reply():
+    query = SimpleNamespace(
+        data="menu:add",
+        answer=AsyncMock(),
+        edit_message_text=AsyncMock(),
+        message=SimpleNamespace(reply_text=AsyncMock()),
+    )
+    update = SimpleNamespace(callback_query=query)
+    context = SimpleNamespace(user_data={})
+
+    asyncio.run(ux.menu_callback(update, context))
+
+    assert context.user_data["pending_menu_action"] == "add"
+    query.answer.assert_awaited_once()
+    query.edit_message_text.assert_awaited_once()
+    query.message.reply_text.assert_awaited_once()
+    force_reply = query.message.reply_text.await_args.kwargs["reply_markup"]
+    assert force_reply.selective is True
+
+
+def test_menu_text_dispatches_the_selected_action(monkeypatch):
+    from pycriptocoin_bot.bot import handlers
+
+    add_command = AsyncMock()
+    monkeypatch.setattr(handlers, "cadastrar", add_command)
+
+    message = SimpleNamespace(
+        text="BTCUSDT",
+        reply_text=AsyncMock(),
+    )
+    update = SimpleNamespace(effective_message=message)
+    context = SimpleNamespace(
+        user_data={"pending_menu_action": "add"},
+        application=object(),
+    )
+
+    asyncio.run(ux.handle_menu_text(update, context))
+
+    add_command.assert_awaited_once()
+    forwarded_context = add_command.await_args.args[1]
+    assert forwarded_context.args == ["BTCUSDT"]
+    assert forwarded_context.application is context.application
+    assert "pending_menu_action" not in context.user_data
+
+
+def test_alerts_screen_provides_reactivate_and_remove_buttons(monkeypatch):
+    from decimal import Decimal
+
+    monkeypatch.setattr(
+        ux,
+        "list_price_alerts",
+        lambda db_path, user_id, chat_id: [
+            SimpleNamespace(
+                id=7,
+                direction="below",
+                target_price=Decimal("50000"),
+                active=False,
+                asset_name="Bitcoin",
+                symbol="BTCUSDT",
+            )
+        ],
+    )
+
+    text, keyboard = ux.build_alerts_screen(
+        db_path="unused.db",
+        user_id=10,
+        chat_id=20,
+    )
+    callback_data = {
+        button.callback_data
+        for row in keyboard.inline_keyboard
+        for button in row
+    }
+
+    assert "Alerta #7" in text
+    assert "menu:alert_reactivate:7" in callback_data
+    assert "menu:alert_remove:7" in callback_data

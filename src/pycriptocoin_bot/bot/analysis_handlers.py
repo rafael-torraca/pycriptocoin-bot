@@ -15,6 +15,7 @@ from pycriptocoin_bot.bot.handlers import (
     split_telegram_message,
 )
 from pycriptocoin_bot.market.prices import BinanceAPIError
+from pycriptocoin_bot.market.interpretation import build_asset_interpretation
 
 
 logger = logging.getLogger(__name__)
@@ -140,6 +141,3 @@ async def analisar(
             chunk,
             parse_mode=ParseMode.HTML,
         )
-
-
-from pycriptocoin_bot.market.interpretation import build_asset_interpretation

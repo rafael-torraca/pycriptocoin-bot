@@ -163,7 +163,7 @@ async def build_alerts_screen(
     )
 
     try:
-        from pycriptocoin_bot.bot.handlers import get_symbol_catalog
+        from pycriptocoin_bot.bot.market_access import get_symbol_catalog
 
         catalog_symbols = await get_symbol_catalog(context).get_symbols()
         quote_assets = {

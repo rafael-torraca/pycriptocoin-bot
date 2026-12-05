@@ -64,11 +64,10 @@ async def check_price_alerts(
         else:
             condition = "igual ou inferior a"
 
-        # O catálogo fornece a moeda de cotação do par (USDT, BTC, USDC etc.).
-        # O fallback USDT preserva a compatibilidade de testes e integrações
-        # antigas que ainda não inicializam o catálogo dinâmico.
+        # A moeda de cotação precisa vir do catálogo Spot. Nunca presumimos
+        # USDT, pois o par pode usar BTC, USDC, EUR ou outra cotação.
         catalog = application.bot_data.get("symbol_catalog")
-        quote_asset = "USDT" if catalog is None else "cotação não identificada"
+        quote_asset = "cotação não identificada"
 
         if catalog is not None:
             try:

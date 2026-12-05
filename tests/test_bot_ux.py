@@ -144,12 +144,11 @@ def test_menu_add_button_requests_a_ticker_with_force_reply():
     assert force_reply.input_field_placeholder == "Nome, ticker ou par"
 
 
-def test_menu_text_dispatches_the_selected_action(monkeypatch):
-    from pycriptocoin_bot.bot import handlers
-
+def test_menu_text_dispatches_the_selected_action():
     add_command = AsyncMock()
-    monkeypatch.setattr(handlers, "adicionar", add_command)
-
+    application = SimpleNamespace(
+        bot_data={"menu_actions": {"add": add_command}}
+    )
     message = SimpleNamespace(
         text="BTCUSDT",
         reply_text=AsyncMock(),
@@ -157,7 +156,7 @@ def test_menu_text_dispatches_the_selected_action(monkeypatch):
     update = SimpleNamespace(effective_message=message)
     context = SimpleNamespace(
         chat_data={"pending_menu_action": "add"},
-        application=object(),
+        application=application,
     )
 
     asyncio.run(ux.handle_menu_text(update, context))
@@ -165,7 +164,7 @@ def test_menu_text_dispatches_the_selected_action(monkeypatch):
     add_command.assert_awaited_once()
     forwarded_context = add_command.await_args.args[1]
     assert forwarded_context.args == ["BTCUSDT"]
-    assert forwarded_context.application is context.application
+    assert forwarded_context.application is application
     assert "pending_menu_action" not in context.chat_data
 
 
@@ -255,12 +254,11 @@ def test_assets_screen_offers_add_and_remove_buttons(monkeypatch):
     assert "menu:add" in callback_data
 
 
-def test_menu_text_parses_the_price_alert_fields(monkeypatch):
-    from pycriptocoin_bot.bot import handlers
-
+def test_menu_text_parses_the_price_alert_fields():
     create_alert = AsyncMock()
-    monkeypatch.setattr(handlers, "alerta", create_alert)
-
+    application = SimpleNamespace(
+        bot_data={"menu_actions": {"alert_create": create_alert}}
+    )
     message = SimpleNamespace(
         text="BTCUSDT abaixo 50000",
         reply_text=AsyncMock(),
@@ -268,7 +266,7 @@ def test_menu_text_parses_the_price_alert_fields(monkeypatch):
     update = SimpleNamespace(effective_message=message)
     context = SimpleNamespace(
         chat_data={"pending_menu_action": "alert_create"},
-        application=object(),
+        application=application,
     )
 
     asyncio.run(ux.handle_menu_text(update, context))

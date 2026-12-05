@@ -1,11 +1,15 @@
 # PyCriptoCoinBot
 
-Bot de monitoramento e análise técnica de criptomoedas pelo Telegram, desenvolvido em Python. Consulta o catálogo dinâmico de pares Spot ativos da Binance, acompanha ativos cadastrados, gera relatórios multitemporais e envia alertas personalizados de preço e mudanças confirmadas na classificação do mercado.
+Bot de monitoramento e análise técnica de criptomoedas pelo Telegram, desenvolvido em Python. Oferece menu interativo, comandos organizados por finalidade, consulta ao catálogo dinâmico de pares Spot ativos da Binance, acompanhamento de ativos, relatórios multitemporais e alertas personalizados de preço e mudanças confirmadas na classificação do mercado.
 
 > **Aviso:** o PyCriptoCoinBot é uma ferramenta informativa e educacional. Indicadores e classificações não garantem resultados futuros e não constituem recomendação de compra ou venda. A metodologia ainda precisa ser avaliada por backtesting histórico.
 
 ## Funcionalidades
 
+- Menu principal interativo com botões e solicitação direta de dados para as ações mais comuns.
+- Gerenciamento de moedas acompanhadas e alertas de preço por botões inline.
+- Comandos do Telegram organizados por finalidade e apresentados com descrições.
+- Análise pontual de qualquer par Spot sem adicioná-lo à lista de acompanhamento.
 - Consulta de preço e estatísticas de 24 horas.
 - Catálogo dinâmico com pares Spot ativos da Binance, atualizado em cache por uma hora.
 - Pesquisa por ticker, nome conhecido ou símbolo completo do par.
@@ -19,24 +23,31 @@ Bot de monitoramento e análise técnica de criptomoedas pelo Telegram, desenvol
 
 ## Comandos do Telegram
 
+O comando `/start` abre o menu principal. Os botões de adicionar, analisar, cotar e pesquisar solicitam diretamente o nome ou ticker; digite `cancelar` ou use `/cancelar` para interromper. O usuário também pode digitar `/menu` a qualquer momento para retornar à navegação.
+
 | Comando | Descrição |
 |---|---|
-| `/start` | Apresenta o bot. |
-| `/ajuda` | Exibe os comandos disponíveis. |
-| `/buscar link` | Pesquisa os pares Spot disponíveis para o ativo LINK. |
-| `/preco BTCUSDT` | Consulta preço e estatísticas do par BTC/USDT. |
-| `/preco bitcoin` | Consulta o par preferencial do Bitcoin. |
-| `/cadastrar LTCUSDT` | Cadastra Litecoin cotada em USDT e gera relatório técnico. |
-| `/listar` | Lista os pares monitorados. |
-| `/remover LTCUSDT` | Remove um par do monitoramento. |
-| `/mercado` | Resume a classificação dos ativos monitorados. |
-| `/alerta BTCUSDT abaixo 50000` | Cria alerta abaixo de 50.000 USDT. |
-| `/alerta ETHBTC acima 0.05` | Cria alerta acima de 0,05 BTC. |
-| `/alertas` | Lista os alertas de preço. |
-| `/remover_alerta 1` | Remove o alerta informado. |
-| `/reativar_alerta 1` | Reativa um alerta disparado. |
+| `/start` | Inicia o bot e abre o menu principal. |
+| `/menu` | Abre novamente o menu interativo. |
+| `/cancelar` | Interrompe uma ação iniciada pelo menu. |
+| `/ajuda` | Apresenta os comandos organizados por finalidade. |
+| `/adicionar bitcoin` | Adiciona o Bitcoin à lista e apresenta a análise inicial. |
+| `/ativos` | Lista as criptomoedas acompanhadas e permite removê-las por botão. |
+| `/remover bitcoin` | Remove uma criptomoeda da lista. |
+| `/analisar ethereum` | Gera uma análise pontual sem adicionar o ativo à lista. |
+| `/mercado` | Resume a classificação das criptomoedas acompanhadas. |
+| `/cotacao BTCUSDT` | Consulta preço e estatísticas do par BTC/USDT. |
+| `/buscar link` | Pesquisa pares Spot disponíveis para LINK. |
+| `/alerta BTCUSDT abaixo 50000` | Cria um alerta abaixo de 50.000 USDT. |
+| `/alerta ETHBTC acima 0.05` | Cria um alerta acima de 0,05 BTC. |
+| `/alertas` | Lista os alertas e permite criar, remover ou reativar pelos botões. |
+| `/configuracoes` | Explica as notificações e preferências disponíveis. |
+
+O gerenciamento dos alertas é feito pelos botões apresentados em `/alertas`.
 
 O catálogo é obtido dinamicamente de `GET /api/v3/exchangeInfo`. São aceitos somente pares com status `TRADING` e `isSpotTradingAllowed=true`. Use `/buscar TICKER` para encontrar os pares disponíveis. Ao informar somente o ticker, o bot escolhe o par preferencial (USDT, USDC e outras cotações por ordem de prioridade); informe o símbolo completo, como `ETHBTC`, para selecionar outro par. Preço, volume e metas de alertas são apresentados na moeda de cotação do par.
+
+A análise pontual por `/analisar` não adiciona o ativo à lista. Já `/adicionar` inicia o acompanhamento e apresenta a análise técnica inicial. O agendamento de relatórios diários será incorporado em uma etapa posterior.
 
 ## Análise técnica
 

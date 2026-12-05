@@ -36,6 +36,13 @@ from pycriptocoin_bot.market.catalog import (
     QUOTE_ASSET_PRIORITY,
     normalize_symbol_query,
 )
+from pycriptocoin_bot.bot.ux import (
+    HELP_TEXT,
+    build_alerts_screen,
+    build_assets_screen,
+    send_main_menu,
+)
+
 from pycriptocoin_bot.market.prices import (
     BinanceAPIError,
     format_number,
@@ -77,76 +84,32 @@ async def start(
     update: Update,
     context: ContextTypes.DEFAULT_TYPE,
 ) -> None:
-    """Apresenta o bot ao usuário."""
+    """Inicia o bot e apresenta o menu principal."""
+
+    context.user_data.pop("pending_menu_action", None)
 
     if update.effective_message is None:
         return
 
-    await update.effective_message.reply_text(
-        "<b>PyCriptoCoinBot by r.ToRRaCa</b>!\n\n"
-
-        "Posso acompanhar o mercado, apresentar a tendência "
-        "dos ativos e enviar alertas personalizados de preço.\n\n"
-        "Utilize /ajuda para conhecer os comandos.\n\n"
-
-        "https://github.com/rafael-torraca",
-        parse_mode=ParseMode.HTML,
-    )
-
+    await send_main_menu(update.effective_message)
 
 
 async def ajuda(
     update: Update,
     context: ContextTypes.DEFAULT_TYPE,
 ) -> None:
-    """Apresenta os comandos disponíveis."""
+    """Apresenta o guia de uso organizado por finalidade."""
+
+    del context
 
     if update.effective_message is None:
         return
 
-    
     await update.effective_message.reply_text(
-        "<b>PyCriptoCoinBot by r.ToRRaCa</b>\n\n"
-
-        "<b>AJUDA E INFORMAÇÕES</b>\n"
-        "/start - Apresenta o bot e suas funcionalidades\n"
-        "/ajuda - Exibe a lista de comandos disponíveis\n\n"
-
-        "<b>CONSULTA E PESQUISA DE ATIVOS</b>\n"
-        "/buscar link - Pesquisa pares Spot disponíveis na Binance\n"
-        "/preco BTCUSDT - Consulta preço e estatísticas de um par\n"
-        "/preco bitcoin - Seleciona automaticamente o par preferencial\n\n"
-
-        "<b>ALERTAS DE PREÇO</b>\n"
-        "/alertas - Lista todos os alertas de preço cadastrados\n"
-        "/alerta BTCUSDT abaixo 50000 - Alerta abaixo de 50.000 na moeda de cotação\n"
-        "/alerta ETHBTC acima 0.05 - Alerta acima de 0,05 BTC\n"
-        "/remover_alerta 1 - Exclui o alerta identificado pelo número 1\n"
-        "/reativar_alerta 1 - Reativa um alerta disparado\n\n"
-
-        "<b>MONITORAMENTO DE CRIPTOMOEDAS</b>\n"
-        "/cadastrar LINKUSDT - Cadastra um par Spot e gera análise técnica\n"
-        "/cadastrar bitcoin - Cadastra o par preferencial do Bitcoin\n"
-        "/listar - Exibe os pares monitorados\n"
-        "/remover LINKUSDT - Remove um par do monitoramento\n"
-        "/mercado - Resume as condições dos ativos acompanhados\n\n"
-
-        "<b>OBSERVAÇÕES</b>\n"
-        "O catálogo é consultado dinamicamente na Binance e fica em cache por uma hora.\n"
-        "Use o par completo para escolher a moeda de cotação, por exemplo ETHBTC.\n"
-        "Os preços e as metas dos alertas usam a moeda de cotação do par escolhido.\n"
-        "Utilize ponto ou vírgula para informar casas decimais.\n"
-        "Os alertas são verificados automaticamente pelo monitor.",
-
+        HELP_TEXT,
         parse_mode=ParseMode.HTML,
     )
 
-
-
-
-# ============================================================
-# FORMATAÇÃO DOS INDICADORES
-# ============================================================
 
 def format_technical_value(
     value,
@@ -604,14 +567,14 @@ async def buscar(
     lines.extend([
         "",
         "Use o par completo para escolher a cotação:",
-        f"/preco {matches[0].symbol}",
-        f"/cadastrar {matches[0].symbol}",
+        f"/cotacao {matches[0].symbol}",
+        f"/adicionar {matches[0].symbol}",
     ])
 
     await update.effective_message.reply_text("\n".join(lines))
 
 
-async def preco(
+async def cotacao(
     update: Update,
     context: ContextTypes.DEFAULT_TYPE,
 ) -> None:
@@ -623,7 +586,7 @@ async def preco(
     if len(context.args) != 1:
         await update.effective_message.reply_text(
             "Informe uma criptomoeda.\n\n"
-            "Exemplo: /preco bitcoin"
+            "Exemplo: /cotacao bitcoin"
         )
         return
 
@@ -733,7 +696,7 @@ async def analyze_asset(
 # CADASTRO E MONITORAMENTO
 # ============================================================
 
-async def cadastrar(
+async def adicionar(
     update: Update,
     context: ContextTypes.DEFAULT_TYPE,
 ) -> None:
@@ -752,9 +715,9 @@ async def cadastrar(
         await update.effective_message.reply_text(
             "Informe uma criptomoeda.\n\n"
             "Exemplos:\n"
-            "/cadastrar bitcoin\n"
-            "/cadastrar ethereum\n"
-            "/cadastrar solana"
+            "/adicionar bitcoin\n"
+            "/adicionar ethereum\n"
+            "/adicionar solana"
         )
         return
 
@@ -951,11 +914,11 @@ async def cadastrar(
             )
 
 
-async def listar(
+async def ativos(
     update: Update,
     context: ContextTypes.DEFAULT_TYPE,
 ) -> None:
-    """Lista as criptomoedas monitoradas pelo usuário."""
+    """Lista as criptomoedas e apresenta ações para removê-las."""
 
     if update.effective_message is None:
         return
@@ -966,33 +929,16 @@ async def listar(
     ):
         return
 
-    settings = context.application.bot_data["settings"]
-
-    assets = list_watched_assets(
-        settings.database_path,
+    text, keyboard = build_assets_screen(
+        context,
         update.effective_user.id,
         update.effective_chat.id,
     )
 
-    if not assets:
-        await update.effective_message.reply_text(
-            "Você ainda não cadastrou criptomoedas.\n\n"
-            "Experimente: /cadastrar bitcoin"
-        )
-        return
-
-    lines = [
-        "📋 CRIPTOMOEDAS MONITORADAS",
-        "",
-    ]
-
-    for asset in assets:
-        lines.append(
-            f"🪙 {asset.asset_name} ({asset.symbol})"
-        )
-
     await update.effective_message.reply_text(
-        "\n".join(lines)
+        text,
+        parse_mode=ParseMode.HTML,
+        reply_markup=keyboard,
     )
 
 
@@ -1211,7 +1157,7 @@ async def alertas(
     update: Update,
     context: ContextTypes.DEFAULT_TYPE,
 ) -> None:
-    """Lista todos os alertas de preço do usuário."""
+    """Lista os alertas e apresenta botões para gerenciá-los."""
 
     if update.effective_message is None:
         return
@@ -1222,65 +1168,16 @@ async def alertas(
     ):
         return
 
-    settings = context.application.bot_data["settings"]
-
-    alerts = list_price_alerts(
-        settings.database_path,
+    text, keyboard = await build_alerts_screen(
+        context,
         update.effective_user.id,
         update.effective_chat.id,
     )
 
-    if not alerts:
-        await update.effective_message.reply_text(
-            "Você ainda não possui alertas cadastrados.\n\n"
-            "Exemplo: /alerta bitcoin abaixo 50000"
-        )
-        return
-
-    try:
-        catalog_symbols = await get_symbol_catalog(context).get_symbols()
-        quote_assets = {
-            item.symbol: item.quote_asset
-            for item in catalog_symbols
-        }
-    except BinanceAPIError:
-        logger.warning(
-            "Não foi possível atualizar a moeda de cotação dos alertas."
-        )
-        quote_assets = {}
-
-    lines = [
-        "🔔 SEUS ALERTAS DE PREÇO",
-        "",
-    ]
-
-    for price_alert in alerts:
-        quote_asset = quote_assets.get(
-            price_alert.symbol,
-            "cotação indisponível",
-        )
-
-        condition = (
-            "acima de" if price_alert.direction == "above"
-            else "abaixo de"
-        )
-
-        status = (
-            "🟢 ATIVO" if price_alert.active
-            else "⚪ DISPARADO / INATIVO"
-        )
-
-        lines.extend([
-            f"🆔 Alerta #{price_alert.id}",
-            f"🪙 {price_alert.asset_name} ({price_alert.symbol})",
-            f"🎯 {condition} "
-            f"{format_number(price_alert.target_price)} {quote_asset}",
-            f"📌 Status: {status}",
-            "",
-        ])
-
     await update.effective_message.reply_text(
-        "\n".join(lines)
+        text,
+        parse_mode=ParseMode.HTML,
+        reply_markup=keyboard,
     )
 
 

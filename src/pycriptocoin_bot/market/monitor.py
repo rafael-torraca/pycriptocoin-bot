@@ -118,6 +118,7 @@ async def monitor_cycle(
                     application=application,
                     symbol=symbol,
                     current_price=current_price,
+                    active_alerts=active_alerts,
                 )
 
             except BinanceAPIError as error:

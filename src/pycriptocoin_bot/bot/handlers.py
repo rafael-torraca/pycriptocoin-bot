@@ -562,8 +562,8 @@ async def buscar(
     lines.extend([
         "",
         "Use o par completo para escolher a cotação:",
-        f"/preco {matches[0].symbol}",
-        f"/cadastrar {matches[0].symbol}",
+        f"/cotacao {matches[0].symbol}",
+        f"/adicionar {matches[0].symbol}",
     ])
 
     await update.effective_message.reply_text("\n".join(lines))
@@ -581,7 +581,7 @@ async def preco(
     if len(context.args) != 1:
         await update.effective_message.reply_text(
             "Informe uma criptomoeda.\n\n"
-            "Exemplo: /preco bitcoin"
+            "Exemplo: /cotacao bitcoin"
         )
         return
 

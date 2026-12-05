@@ -174,7 +174,14 @@ pycriptocoin-bot/
 │           ├── connection.py
 │           ├── models.py
 │           ├── analysis_cache.py
+│           ├── backup.py
+│           ├── backup_cli.py
 │           └── classification_states.py
+├── deploy/
+│   └── systemd/
+│       ├── pycriptocoin-bot.service
+│       ├── pycriptocoin-backup.service
+│       └── pycriptocoin-backup.timer
 ├── tests/
 ├── .env.example
 ├── pyproject.toml
@@ -198,7 +205,8 @@ O exemplo pressupõe que o projeto esteja instalado em `/opt/pycriptocoin-bot` e
 1. Crie o usuário e os diretórios persistentes:
 
 ```bash
-sudo useradd --system --create-home --home-dir /opt/pycriptocoin-bot --shell /usr/sbin/nologin pycriptocoin
+sudo useradd --system --home-dir /var/lib/pycriptocoin-bot --shell /usr/sbin/nologin pycriptocoin
+sudo install -d -o pycriptocoin -g pycriptocoin /opt/pycriptocoin-bot
 sudo install -d -o pycriptocoin -g pycriptocoin /var/lib/pycriptocoin-bot
 sudo install -d -o pycriptocoin -g pycriptocoin /var/log/pycriptocoin-bot
 sudo install -d -o pycriptocoin -g pycriptocoin /var/backups/pycriptocoin-bot
@@ -250,7 +258,7 @@ sudo systemctl start pycriptocoin-backup.service
 sudo journalctl -u pycriptocoin-backup.service -n 50
 ```
 
-As unidades usam `/var/lib/pycriptocoin-bot`, `/var/log/pycriptocoin-bot` e `/var/backups/pycriptocoin-bot` como locais persistentes. Ajuste os caminhos das unidades se escolher outros diretórios. Não armazene o banco ou os backups apenas no diretório temporário do sistema ou dentro de um container efêmero.
+As unidades usam `/var/lib/pycriptocoin-bot`, `/var/log/pycriptocoin-bot` e `/var/backups/pycriptocoin-bot` como locais persistentes. Ajuste os caminhos das unidades se escolher outros diretórios. Os backups desse exemplo ficam no mesmo servidor que o banco: eles ajudam contra corrupção e exclusões acidentais, mas não protegem contra perda da VM ou do disco. Para recuperação de desastre, será necessário copiar os backups para outro local, como armazenamento de objetos. Não armazene o banco ou os backups apenas no diretório temporário do sistema ou dentro de um container efêmero.
 
 O arquivo do banco local e seus arquivos auxiliares são ignorados pelo Git. Não versione bancos que contenham dados de usuários.
 

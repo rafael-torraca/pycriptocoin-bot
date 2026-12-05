@@ -1,4 +1,5 @@
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 
@@ -31,8 +32,11 @@ def backup_database(
     )
 
     try:
-        with sqlite3.connect(database_path) as source:
-            with sqlite3.connect(temporary_path) as destination:
+        # O context manager padrão de sqlite3 controla transações, mas não
+        # fecha a conexão ao sair do bloco. closing() garante o fechamento,
+        # necessário no Windows antes de renomear ou excluir o arquivo.
+        with closing(sqlite3.connect(database_path)) as source:
+            with closing(sqlite3.connect(temporary_path)) as destination:
                 source.backup(destination)
 
                 result = destination.execute(
@@ -44,8 +48,10 @@ def backup_database(
                         "O backup gerado não passou na verificação de integridade."
                     )
 
+        # As conexões já estão fechadas neste ponto.
         temporary_path.replace(backup_path)
 
     except Exception:
+        # O arquivo temporário também já está desbloqueado no Windows.
         temporary_path.unlink(missing_ok=True)
         raise

@@ -159,7 +159,14 @@ def load_settings() -> Settings:
 
     log_level = os.getenv("LOG_LEVEL", "INFO").strip().upper()
 
-    if not isinstance(getattr(logging, log_level, None), int):
+    valid_log_levels = {
+        "DEBUG",
+        "INFO",
+        "WARNING",
+        "ERROR",
+        "CRITICAL",
+    }
+    if log_level not in valid_log_levels:
         raise RuntimeError(
             "LOG_LEVEL precisa ser DEBUG, INFO, WARNING, ERROR ou CRITICAL."
         )

@@ -1,12 +1,10 @@
 import logging
 import os
-from dataclasses import field
-
-import httpx
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlsplit
 
+import httpx
 from dotenv import load_dotenv
 
 
@@ -41,6 +39,8 @@ class Settings:
     binance_base_url: str
     monitor_interval_seconds: int
     database_path: Path
+    database_backup_dir: Path
+    database_backup_retention_days: int
     log_level: str
     log_file_path: Path
 
@@ -112,6 +112,11 @@ def load_settings() -> Settings:
         "60",
     )
 
+    backup_retention_days = read_integer(
+        "DATABASE_BACKUP_RETENTION_DAYS",
+        "14",
+    )
+
     smart_rsi_period = read_integer(
         "SMART_RSI_PERIOD",
         "14",
@@ -164,6 +169,11 @@ def load_settings() -> Settings:
             "MONITOR_INTERVAL_SECONDS precisa ser maior que zero."
         )
 
+    if backup_retention_days < 1:
+        raise RuntimeError(
+            "DATABASE_BACKUP_RETENTION_DAYS precisa ser pelo menos 1."
+        )
+
     if smart_rsi_period < 2:
         raise RuntimeError(
             "SMART_RSI_PERIOD precisa ser pelo menos 2."
@@ -204,6 +214,11 @@ def load_settings() -> Settings:
             "DATABASE_PATH",
             "data/crypto_alert.db",
         ),
+        database_backup_dir=resolve_path(
+            "DATABASE_BACKUP_DIR",
+            "backups",
+        ),
+        database_backup_retention_days=backup_retention_days,
         log_level=log_level,
         log_file_path=resolve_path(
             "LOG_FILE_PATH",

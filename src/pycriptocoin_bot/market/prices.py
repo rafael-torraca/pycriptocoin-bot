@@ -48,7 +48,14 @@ def format_number(value: Decimal) -> str:
     significativos, com limite máximo de 16 casas decimais.
     """
 
-    number = Decimal(value)
+    try:
+        number = (
+            value
+            if isinstance(value, Decimal)
+            else Decimal(str(value))
+        )
+    except (InvalidOperation, ValueError, TypeError):
+        return "Indisponível"
 
     if not number.is_finite():
         return "Indisponível"

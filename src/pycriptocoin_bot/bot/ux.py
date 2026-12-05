@@ -18,6 +18,7 @@ from pycriptocoin_bot.database.connection import (
     list_watched_assets,
     reactivate_price_alert,
     remove_price_alert,
+    remove_watched_asset,
 )
 from pycriptocoin_bot.market.prices import format_number
 
@@ -225,6 +226,70 @@ async def build_alerts_screen(
 
     keyboard.append([
         InlineKeyboardButton(
+            "➕ Criar alerta",
+            callback_data="menu:alert_create",
+        )
+    ])
+    keyboard.append([
+        InlineKeyboardButton(
+            "⬅️ Voltar ao menu",
+            callback_data="menu:home",
+        )
+    ])
+
+    return "\n".join(lines), InlineKeyboardMarkup(keyboard)
+
+
+def build_assets_screen(
+    context,
+    user_id: int,
+    chat_id: int,
+    feedback: str | None = None,
+) -> tuple[str, InlineKeyboardMarkup]:
+    """Monta a lista de moedas acompanhadas com ações de remoção."""
+
+    settings = context.application.bot_data["settings"]
+    assets = list_watched_assets(
+        settings.database_path,
+        user_id,
+        chat_id,
+    )
+
+    lines = ["<b>🪙 SUAS CRIPTOMOEDAS</b>", ""]
+    keyboard = []
+
+    if feedback:
+        lines.extend([feedback, ""])
+
+    if not assets:
+        lines.extend([
+            "Sua lista ainda está vazia.",
+            "",
+            "Adicione uma moeda para começar:",
+            "<code>/adicionar bitcoin</code>",
+        ])
+    else:
+        lines.append(f"Ativos acompanhados: {len(assets)}")
+        lines.append("")
+        for asset in assets:
+            lines.append(
+                f"• {escape(asset.asset_name)} ({escape(asset.symbol)})"
+            )
+            keyboard.append([
+                InlineKeyboardButton(
+                    f"🗑 Remover {asset.symbol}",
+                    callback_data=f"menu:asset_remove:{asset.symbol}",
+                )
+            ])
+
+    keyboard.append([
+        InlineKeyboardButton(
+            "➕ Adicionar moeda",
+            callback_data="menu:add",
+        )
+    ])
+    keyboard.append([
+        InlineKeyboardButton(
             "⬅️ Voltar ao menu",
             callback_data="menu:home",
         )
@@ -312,40 +377,45 @@ async def menu_callback(
         if update.effective_user is None or update.effective_chat is None:
             return
 
-        settings = context.application.bot_data["settings"]
-        assets = list_watched_assets(
-            settings.database_path,
+        text, keyboard = build_assets_screen(
+            context,
             update.effective_user.id,
             update.effective_chat.id,
         )
-
-        if assets:
-            lines = [
-                "<b>🪙 SUAS CRIPTOMOEDAS</b>",
-                "",
-            ]
-            lines.extend(
-                f"• {escape(asset.asset_name)} ({escape(asset.symbol)})"
-                for asset in assets
-            )
-            lines.extend([
-                "",
-                "Para adicionar outra moeda, use /adicionar.",
-                "Para remover uma moeda, use /remover bitcoin.",
-            ])
-        else:
-            lines = [
-                "<b>🪙 SUAS CRIPTOMOEDAS</b>",
-                "",
-                "Sua lista ainda está vazia.",
-                "",
-                "Comece com /adicionar bitcoin.",
-            ]
-
         await query.edit_message_text(
-            "\n".join(lines),
+            text,
             parse_mode="HTML",
-            reply_markup=back_to_menu_keyboard(),
+            reply_markup=keyboard,
+        )
+        return
+
+    if action.startswith("asset_remove:"):
+        if update.effective_user is None or update.effective_chat is None:
+            return
+
+        symbol = action.partition(":")[2].upper()
+        settings = context.application.bot_data["settings"]
+        removed = remove_watched_asset(
+            settings.database_path,
+            update.effective_user.id,
+            update.effective_chat.id,
+            symbol,
+        )
+        feedback = (
+            f"✅ {escape(symbol)} removida da sua lista."
+            if removed
+            else f"⚠️ {escape(symbol)} não foi encontrada na sua lista."
+        )
+        text, keyboard = build_assets_screen(
+            context,
+            update.effective_user.id,
+            update.effective_chat.id,
+            feedback=feedback,
+        )
+        await query.edit_message_text(
+            text,
+            parse_mode="HTML",
+            reply_markup=keyboard,
         )
         return
 
@@ -438,6 +508,10 @@ async def menu_callback(
         "search": (
             "Qual ativo deseja pesquisar na Binance? Ex.: link",
             "Nome ou ticker para pesquisar",
+        ),
+        "alert_create": (
+            "Informe o par, a condição e o preço desejado. Ex.: BTCUSDT abaixo 50000",
+            "PAR acima/abaixo PREÇO",
         ),
     }
 
@@ -546,6 +620,11 @@ async def handle_menu_text(
         from pycriptocoin_bot.bot.handlers import buscar
 
         await buscar(update, command_context)
+    elif action == "alert_create":
+        from pycriptocoin_bot.bot.handlers import alerta
+
+        command_context.args = user_input.split()
+        await alerta(update, command_context)
 
 
 async def cancelar(

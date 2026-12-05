@@ -43,7 +43,7 @@ O comando `/start` abre o menu principal. Os botões de adicionar, analisar, cot
 | `/alertas` | Lista os alertas e permite criar, remover ou reativar pelos botões. |
 | `/configuracoes` | Explica as notificações e preferências disponíveis. |
 
-Os comandos antigos `/cadastrar`, `/listar` e `/preco` continuam funcionando como aliases de compatibilidade, mas não aparecem na lista principal de comandos do Telegram. Os comandos `/remover_alerta` e `/reativar_alerta` também continuam aceitos; no uso normal, o gerenciamento é feito pelos botões apresentados em `/alertas`.
+O gerenciamento dos alertas é feito pelos botões apresentados em `/alertas`.
 
 O catálogo é obtido dinamicamente de `GET /api/v3/exchangeInfo`. São aceitos somente pares com status `TRADING` e `isSpotTradingAllowed=true`. Use `/buscar TICKER` para encontrar os pares disponíveis. Ao informar somente o ticker, o bot escolhe o par preferencial (USDT, USDC e outras cotações por ordem de prioridade); informe o símbolo completo, como `ETHBTC`, para selecionar outro par. Preço, volume e metas de alertas são apresentados na moeda de cotação do par.
 

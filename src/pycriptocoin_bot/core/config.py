@@ -1,3 +1,4 @@
+import logging
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -20,12 +21,25 @@ def read_integer(name: str, default: str) -> int:
         ) from error
 
 
+def resolve_path(name: str, default: str) -> Path:
+    """Resolve caminhos relativos a partir da raiz do projeto."""
+
+    path = Path(os.getenv(name, default)).expanduser()
+
+    if not path.is_absolute():
+        path = PROJECT_ROOT / path
+
+    return path
+
+
 @dataclass(frozen=True)
 class Settings:
     telegram_bot_token: str
     binance_base_url: str
     monitor_interval_seconds: int
     database_path: Path
+    log_level: str
+    log_file_path: Path
 
     smart_rsi_period: int
 
@@ -41,7 +55,7 @@ class Settings:
 
 
 def load_settings() -> Settings:
-    """Carrega e valida somente as configurações utilizadas atualmente."""
+    """Carrega e valida as configurações utilizadas atualmente."""
 
     # Variáveis do ambiente do sistema têm prioridade sobre o arquivo .env.
     load_dotenv(
@@ -54,9 +68,9 @@ def load_settings() -> Settings:
         "",
     ).strip()
 
-    if not telegram_token:
+    if not telegram_token or any(char.isspace() for char in telegram_token):
         raise RuntimeError(
-            "TELEGRAM_BOT_TOKEN não encontrado no arquivo .env"
+            "TELEGRAM_BOT_TOKEN não encontrado ou possui espaços inválidos."
         )
 
     binance_base_url = os.getenv(
@@ -64,11 +78,25 @@ def load_settings() -> Settings:
         "https://data-api.binance.vision",
     ).strip().rstrip("/")
 
-    parsed_url = urlsplit(binance_base_url)
+    try:
+        parsed_url = urlsplit(binance_base_url)
+        valid_port = parsed_url.port is None or 1 <= parsed_url.port <= 65535
+    except ValueError:
+        valid_port = False
+        parsed_url = urlsplit("")
 
-    if parsed_url.scheme not in {"http", "https"} or not parsed_url.netloc:
+    if (
+        parsed_url.scheme not in {"http", "https"}
+        or not parsed_url.hostname
+        or parsed_url.username is not None
+        or parsed_url.password is not None
+        or parsed_url.query
+        or parsed_url.fragment
+        or not valid_port
+    ):
         raise RuntimeError(
-            "BINANCE_BASE_URL precisa ser uma URL HTTP ou HTTPS válida."
+            "BINANCE_BASE_URL precisa ser uma URL HTTP ou HTTPS válida, "
+            "sem credenciais, parâmetros ou fragmentos."
         )
 
     monitor_interval = read_integer(
@@ -116,6 +144,13 @@ def load_settings() -> Settings:
         "500",
     )
 
+    log_level = os.getenv("LOG_LEVEL", "INFO").strip().upper()
+
+    if not isinstance(getattr(logging, log_level, None), int):
+        raise RuntimeError(
+            "LOG_LEVEL precisa ser DEBUG, INFO, WARNING, ERROR ou CRITICAL."
+        )
+
     if monitor_interval < 1:
         raise RuntimeError(
             "MONITOR_INTERVAL_SECONDS precisa ser maior que zero."
@@ -153,21 +188,19 @@ def load_settings() -> Settings:
             f"{minimum_history} e no máximo 1000."
         )
 
-    database_path = Path(
-        os.getenv(
-            "DATABASE_PATH",
-            "data/crypto_alert.db",
-        )
-    ).expanduser()
-
-    if not database_path.is_absolute():
-        database_path = PROJECT_ROOT / database_path
-
     return Settings(
         telegram_bot_token=telegram_token,
         binance_base_url=binance_base_url,
         monitor_interval_seconds=monitor_interval,
-        database_path=database_path,
+        database_path=resolve_path(
+            "DATABASE_PATH",
+            "data/crypto_alert.db",
+        ),
+        log_level=log_level,
+        log_file_path=resolve_path(
+            "LOG_FILE_PATH",
+            "logs/pycriptocoin-bot.log",
+        ),
         smart_rsi_period=smart_rsi_period,
         technical_ema_short_period=ema_short,
         technical_ema_medium_period=ema_medium,

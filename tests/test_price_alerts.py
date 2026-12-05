@@ -244,8 +244,8 @@ def test_price_alert_is_sent_only_once(tmp_path):
     # Apenas uma mensagem deve ter sido enviada.
     application.bot.send_message.assert_awaited_once()
     sent_text = application.bot.send_message.await_args.kwargs["text"]
-    assert "cotação não identificada" in sent_text
-    assert "USDT" not in sent_text
+    assert "Meta configurada: 50.000,00 cotação não identificada" in sent_text
+    assert "Preço atual: 49.000,00 cotação não identificada" in sent_text
 
     # O alerta deve ter sido desativado.
     alerts = list_price_alerts(

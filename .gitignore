@@ -186,6 +186,9 @@ logs/
 *.log
 *.log.*
 
+# Local SQLite backups
+/backups/
+
 # Local SQLite databases and sidecar files
 /data/*.db
 /data/*.db-*

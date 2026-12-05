@@ -68,8 +68,6 @@ HELP_TEXT = (
     "Você pode informar o nome, ticker ou par completo. Por exemplo, "
     "ETHBTC seleciona Ethereum cotado em Bitcoin. Ao informar apenas "
     "o ativo, o bot escolhe o par preferencial disponível.\n\n"
-    "Os comandos antigos /cadastrar, /listar e /preco continuam "
-    "funcionando para manter a compatibilidade."
 )
 
 
@@ -606,7 +604,7 @@ async def handle_menu_text(
     if action == "add":
         from pycriptocoin_bot.bot.handlers import cadastrar
 
-        await cadastrar(update, command_context)
+        await adicionar(update, command_context)
     elif action == "analyze":
         from pycriptocoin_bot.bot.analysis_handlers import analisar
 
@@ -614,7 +612,7 @@ async def handle_menu_text(
     elif action == "quote":
         from pycriptocoin_bot.bot.handlers import preco
 
-        await preco(update, command_context)
+        await cotacao(update, command_context)
     elif action == "search":
         from pycriptocoin_bot.bot.handlers import buscar
 

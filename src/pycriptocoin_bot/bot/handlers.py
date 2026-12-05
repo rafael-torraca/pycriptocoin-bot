@@ -56,12 +56,14 @@ async def start(
         return
 
     await update.effective_message.reply_text(
-        "Olá! Seja bem-vindo ao PyCryptoCoin Alert!\n\n"
-        "Sou seu assistente de monitoramento inteligente "
-        "de criptomoedas.\n\n"
+        "<b>PyCriptoCoinBot by r.ToRRaCa</b>!\n\n"
+
         "Posso acompanhar o mercado, apresentar a tendência "
         "dos ativos e enviar alertas personalizados de preço.\n\n"
-        "Utilize /ajuda para conhecer os comandos."
+        "Utilize /ajuda para conhecer os comandos.\n\n"
+
+        "https://github.com/rafael-torraca",
+        parse_mode=ParseMode.HTML,
     )
 
 

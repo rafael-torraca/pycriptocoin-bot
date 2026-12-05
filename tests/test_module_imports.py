@@ -8,6 +8,7 @@ def test_bot_handlers_module_imports_successfully():
 
     assert callable(handlers.cotacao)
     assert callable(handlers.adicionar)
+    assert callable(handlers.ativos)
     assert callable(handlers.buscar)
 
     analysis_handlers = importlib.import_module(

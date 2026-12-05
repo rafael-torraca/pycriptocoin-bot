@@ -134,6 +134,40 @@ def main_menu_keyboard() -> InlineKeyboardMarkup:
     )
 
 
+PENDING_MENU_ACTIONS_KEY = "pending_menu_actions"
+
+
+def set_pending_menu_action(
+    context: ContextTypes.DEFAULT_TYPE,
+    user_id: int,
+    action: str,
+) -> None:
+    """Registra a ação pendente por usuário dentro do chat atual."""
+
+    pending_actions = context.chat_data.setdefault(
+        PENDING_MENU_ACTIONS_KEY,
+        {},
+    )
+    pending_actions[user_id] = action
+
+
+def pop_pending_menu_action(
+    context: ContextTypes.DEFAULT_TYPE,
+    user_id: int,
+) -> str | None:
+    """Consome a ação pendente do usuário no chat atual."""
+
+    pending_actions = context.chat_data.get(PENDING_MENU_ACTIONS_KEY)
+    if not isinstance(pending_actions, dict):
+        return None
+
+    action = pending_actions.pop(user_id, None)
+    if not pending_actions:
+        context.chat_data.pop(PENDING_MENU_ACTIONS_KEY, None)
+
+    return action
+
+
 def back_to_menu_keyboard() -> InlineKeyboardMarkup:
     """Cria um botão para retornar ao menu principal."""
 
@@ -312,7 +346,8 @@ async def menu(
 ) -> None:
     """Abre o menu principal e encerra uma entrada pendente."""
 
-    context.chat_data.pop("pending_menu_action", None)
+    if update.effective_user is not None:
+        pop_pending_menu_action(context, update.effective_user.id)
 
     if update.effective_message is None:
         return
@@ -363,7 +398,8 @@ async def menu_callback(
     action = (query.data or "").partition(":")[2]
 
     if action == "home":
-        context.chat_data.pop("pending_menu_action", None)
+        if update.effective_user is not None:
+            pop_pending_menu_action(context, update.effective_user.id)
         await query.edit_message_text(
             MAIN_MENU_TEXT,
             parse_mode="HTML",
@@ -515,7 +551,9 @@ async def menu_callback(
 
     if action in prompts:
         prompt, placeholder = prompts[action]
-        context.chat_data["pending_menu_action"] = action
+        if update.effective_user is None:
+            return
+        set_pending_menu_action(context, update.effective_user.id, action)
         await query.edit_message_text(
             "⌨️ Vamos fazer isso. Responda à mensagem abaixo.\n"
             "Digite <code>cancelar</code> para interromper.",
@@ -581,7 +619,13 @@ async def handle_menu_text(
     if message is None or not message.text:
         return
 
-    action = context.chat_data.pop("pending_menu_action", None)
+    if update.effective_user is None:
+        return
+
+    action = pop_pending_menu_action(
+        context,
+        update.effective_user.id,
+    )
     if action is None:
         return
 
@@ -619,7 +663,8 @@ async def cancelar(
 ) -> None:
     """Cancela uma entrada solicitada pelo menu."""
 
-    context.chat_data.pop("pending_menu_action", None)
+    if update.effective_user is not None:
+        pop_pending_menu_action(context, update.effective_user.id)
 
     if update.effective_message is not None:
         await update.effective_message.reply_text(

@@ -1,9 +1,20 @@
 import asyncio
+from datetime import datetime, timedelta, timezone
+from email.utils import format_datetime
 
 import httpx
 import pytest
 
-from pycriptocoin_bot.market.http import request_json
+from pycriptocoin_bot.market import http as market_http
+from pycriptocoin_bot.market.http import (
+    BinanceCooldownError,
+    request_json,
+)
+
+
+@pytest.fixture(autouse=True)
+def clear_host_cooldowns(monkeypatch):
+    monkeypatch.setattr(market_http, "_HOST_COOLDOWNS", {})
 
 
 def run(coro):
@@ -124,3 +135,101 @@ def test_request_json_retries_network_error(monkeypatch):
     assert run(scenario()) == {"ok": True}
     assert calls == 2
     assert delays == [1.0]
+
+
+@pytest.mark.parametrize(
+    ("status_code", "retry_after"),
+    [
+        (429, "45"),
+        (418, "1200"),
+    ],
+)
+def test_rate_limit_uses_retry_after_and_blocks_following_requests(
+    status_code,
+    retry_after,
+):
+    calls = 0
+    url = "https://rate-limit.example.test/data"
+
+    async def scenario():
+        async def handler(request):
+            nonlocal calls
+            calls += 1
+            return httpx.Response(
+                status_code,
+                headers={"Retry-After": retry_after},
+                request=request,
+            )
+
+        async with httpx.AsyncClient(
+            transport=httpx.MockTransport(handler)
+        ) as client:
+            with pytest.raises(httpx.HTTPStatusError):
+                await request_json(url, {}, client)
+
+            with pytest.raises(BinanceCooldownError) as error:
+                await request_json(url, {}, client)
+
+            return error.value.retry_after_seconds
+
+    remaining = run(scenario())
+
+    assert calls == 1
+    assert float(retry_after) - 1 <= remaining <= float(retry_after)
+
+
+def test_rate_limit_without_retry_after_uses_safe_fallback():
+    calls = 0
+    url = "https://fallback.example.test/data"
+
+    async def scenario():
+        async def handler(request):
+            nonlocal calls
+            calls += 1
+            return httpx.Response(418, request=request)
+
+        async with httpx.AsyncClient(
+            transport=httpx.MockTransport(handler)
+        ) as client:
+            with pytest.raises(httpx.HTTPStatusError):
+                await request_json(url, {}, client)
+
+            with pytest.raises(BinanceCooldownError) as error:
+                await request_json(url, {}, client)
+
+            return error.value.retry_after_seconds
+
+    remaining = run(scenario())
+
+    assert calls == 1
+    assert 119 <= remaining <= 120
+
+
+def test_parse_retry_after_accepts_http_date():
+    now = datetime(2026, 12, 5, 12, 0, tzinfo=timezone.utc)
+    retry_at = now + timedelta(seconds=90)
+    header = format_datetime(retry_at, usegmt=True)
+
+    assert market_http._parse_retry_after(header, now=now) == 90.0
+
+
+def test_cooldown_expires_and_allows_new_request(monkeypatch):
+    now = 100.0
+    monkeypatch.setattr(
+        "pycriptocoin_bot.market.http.time.monotonic",
+        lambda: now,
+    )
+    market_http._activate_host_cooldown(
+        "https://expiry.example.test/data",
+        30,
+    )
+
+    with pytest.raises(BinanceCooldownError):
+        market_http._check_host_cooldown(
+            "https://expiry.example.test/data"
+        )
+
+    now = 131.0
+    market_http._check_host_cooldown(
+        "https://expiry.example.test/data"
+    )

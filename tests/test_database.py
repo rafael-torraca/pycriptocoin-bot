@@ -2,6 +2,7 @@ import sqlite3
 
 import pytest
 
+from pycriptocoin_bot.database.backup import backup_database
 from pycriptocoin_bot.database.connection import (
     add_watched_asset,
     initialize_database,
@@ -173,3 +174,49 @@ def test_initialize_database_does_not_create_retired_tables(database_path):
     assert "trend_alerts" not in tables
     assert "trend_signal_states" not in tables
     assert "trend_signal_notifications" not in tables
+
+
+def test_database_uses_wal_mode(database_path):
+    with sqlite3.connect(database_path) as connection:
+        mode = connection.execute(
+            "PRAGMA journal_mode"
+        ).fetchone()[0]
+
+    assert mode.lower() == "wal"
+
+
+def test_backup_database_preserves_data(database_path, tmp_path):
+    add_watched_asset(
+        database_path,
+        123,
+        123,
+        "BTCUSDT",
+        "Bitcoin",
+    )
+    backup_path = tmp_path / "backups" / "snapshot.db"
+
+    backup_database(database_path, backup_path)
+
+    with sqlite3.connect(backup_path) as connection:
+        row = connection.execute(
+            "SELECT symbol, asset_name FROM watched_assets"
+        ).fetchone()
+        integrity = connection.execute(
+            "PRAGMA integrity_check"
+        ).fetchone()[0]
+
+    assert row == ("BTCUSDT", "Bitcoin")
+    assert integrity == "ok"
+
+
+def test_backup_database_requires_existing_source(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        backup_database(
+            tmp_path / "missing.db",
+            tmp_path / "backup.db",
+        )
+
+
+def test_backup_database_rejects_same_source_and_destination(database_path):
+    with pytest.raises(ValueError):
+        backup_database(database_path, database_path)

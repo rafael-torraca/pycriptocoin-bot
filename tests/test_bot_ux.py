@@ -132,11 +132,11 @@ def test_menu_add_button_requests_a_ticker_with_force_reply():
         message=SimpleNamespace(reply_text=AsyncMock()),
     )
     update = SimpleNamespace(callback_query=query)
-    context = SimpleNamespace(user_data={})
+    context = SimpleNamespace(chat_data={})
 
     asyncio.run(ux.menu_callback(update, context))
 
-    assert context.user_data["pending_menu_action"] == "add"
+    assert context.chat_data["pending_menu_action"] == "add"
     query.answer.assert_awaited_once()
     query.edit_message_text.assert_awaited_once()
     query.message.reply_text.assert_awaited_once()
@@ -156,7 +156,7 @@ def test_menu_text_dispatches_the_selected_action(monkeypatch):
     )
     update = SimpleNamespace(effective_message=message)
     context = SimpleNamespace(
-        user_data={"pending_menu_action": "add"},
+        chat_data={"pending_menu_action": "add"},
         application=object(),
     )
 
@@ -166,7 +166,7 @@ def test_menu_text_dispatches_the_selected_action(monkeypatch):
     forwarded_context = add_command.await_args.args[1]
     assert forwarded_context.args == ["BTCUSDT"]
     assert forwarded_context.application is context.application
-    assert "pending_menu_action" not in context.user_data
+    assert "pending_menu_action" not in context.chat_data
 
 
 def test_alerts_screen_provides_reactivate_and_remove_buttons(monkeypatch):
@@ -267,7 +267,7 @@ def test_menu_text_parses_the_price_alert_fields(monkeypatch):
     )
     update = SimpleNamespace(effective_message=message)
     context = SimpleNamespace(
-        user_data={"pending_menu_action": "alert_create"},
+        chat_data={"pending_menu_action": "alert_create"},
         application=object(),
     )
 

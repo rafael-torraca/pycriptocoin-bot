@@ -312,7 +312,7 @@ async def menu(
 ) -> None:
     """Abre o menu principal e encerra uma entrada pendente."""
 
-    context.user_data.pop("pending_menu_action", None)
+    context.chat_data.pop("pending_menu_action", None)
 
     if update.effective_message is None:
         return
@@ -363,7 +363,7 @@ async def menu_callback(
     action = (query.data or "").partition(":")[2]
 
     if action == "home":
-        context.user_data.pop("pending_menu_action", None)
+        context.chat_data.pop("pending_menu_action", None)
         await query.edit_message_text(
             MAIN_MENU_TEXT,
             parse_mode="HTML",
@@ -515,7 +515,7 @@ async def menu_callback(
 
     if action in prompts:
         prompt, placeholder = prompts[action]
-        context.user_data["pending_menu_action"] = action
+        context.chat_data["pending_menu_action"] = action
         await query.edit_message_text(
             "⌨️ Vamos fazer isso. Responda à mensagem abaixo.\n"
             "Digite <code>cancelar</code> para interromper.",
@@ -581,7 +581,7 @@ async def handle_menu_text(
     if message is None or not message.text:
         return
 
-    action = context.user_data.pop("pending_menu_action", None)
+    action = context.chat_data.pop("pending_menu_action", None)
     if action is None:
         return
 
@@ -630,7 +630,7 @@ async def cancelar(
 ) -> None:
     """Cancela uma entrada solicitada pelo menu."""
 
-    context.user_data.pop("pending_menu_action", None)
+    context.chat_data.pop("pending_menu_action", None)
 
     if update.effective_message is not None:
         await update.effective_message.reply_text(

@@ -4,8 +4,14 @@ from contextlib import suppress
 from dataclasses import replace
 
 import httpx
-from telegram.ext import Application, CommandHandler
+from telegram.error import TelegramError
+from telegram.ext import (
+    Application,
+    CallbackQueryHandler,
+    CommandHandler,
+)
 
+from pycriptocoin_bot.bot.analysis_handlers import analisar
 from pycriptocoin_bot.bot.error_handlers import handle_error
 from pycriptocoin_bot.bot.handlers import (
     ajuda,
@@ -21,6 +27,12 @@ from pycriptocoin_bot.bot.handlers import (
     start,
 )
 from pycriptocoin_bot.bot.market_handlers import mercado
+from pycriptocoin_bot.bot.ux import (
+    BOT_COMMANDS,
+    configuracoes,
+    menu,
+    menu_callback,
+)
 from pycriptocoin_bot.core.config import load_settings
 from pycriptocoin_bot.core.logging_config import configure_logging
 from pycriptocoin_bot.database.analysis_cache import initialize_analysis_cache
@@ -39,6 +51,14 @@ async def start_monitoring(application: Application) -> None:
     """Cria o cliente HTTP compartilhado e inicia o monitor."""
 
     settings = application.bot_data["settings"]
+
+    try:
+        await application.bot.set_my_commands(BOT_COMMANDS)
+        logger.info("Menu de comandos do Telegram atualizado.")
+    except TelegramError:
+        logger.exception(
+            "Não foi possível atualizar a lista de comandos do Telegram."
+        )
     client = httpx.AsyncClient(
         timeout=httpx.Timeout(10.0, connect=5.0),
         limits=httpx.Limits(
@@ -106,21 +126,31 @@ def main() -> None:
 
     handlers = (
         ("start", start),
+        ("menu", menu),
         ("ajuda", ajuda),
-        ("buscar", buscar),
-        ("preco", preco),
-        ("cadastrar", cadastrar),
-        ("listar", listar),
+        ("adicionar", cadastrar),
+        ("cadastrar", cadastrar),  # Alias legado.
+        ("ativos", listar),
+        ("listar", listar),  # Alias legado.
         ("remover", remover),
+        ("analisar", analisar),
         ("mercado", mercado),
+        ("cotacao", preco),
+        ("preco", preco),  # Alias legado.
+        ("buscar", buscar),
         ("alerta", alerta),
         ("alertas", alertas),
         ("remover_alerta", remover_alerta),
         ("reativar_alerta", reativar_alerta),
+        ("configuracoes", configuracoes),
     )
 
     for command, callback in handlers:
         application.add_handler(CommandHandler(command, callback))
+
+    application.add_handler(
+        CallbackQueryHandler(menu_callback, pattern=r"^menu:")
+    )
 
     application.add_error_handler(handle_error)
 

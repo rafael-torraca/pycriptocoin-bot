@@ -4,7 +4,10 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from pycriptocoin_bot.core.config import Settings
-from pycriptocoin_bot.market.classification import classify_market
+from pycriptocoin_bot.market.classification import (
+    MarketClassification,
+    classify_market,
+)
 from pycriptocoin_bot.market.multi_timeframe import get_multi_timeframe_analysis
 
 
@@ -308,7 +311,7 @@ def build_technical_report(
 async def analyze_asset(
     symbol: str,
     settings: Settings,
-) -> tuple[dict[str, Any], Any]:
+) -> tuple[dict[str, Any], MarketClassification]:
     """Obtém as análises dos seis períodos e classifica o mercado."""
 
     analyses = await get_multi_timeframe_analysis(

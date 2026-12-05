@@ -144,7 +144,7 @@ def test_menu_add_button_requests_a_ticker_with_force_reply():
     query.edit_message_text.assert_awaited_once()
     query.message.reply_text.assert_awaited_once()
     force_reply = query.message.reply_text.await_args.kwargs["reply_markup"]
-    assert force_reply.selective is True
+    assert force_reply.input_field_placeholder == "Nome, ticker ou par"
 
 
 def test_menu_text_dispatches_the_selected_action(monkeypatch):

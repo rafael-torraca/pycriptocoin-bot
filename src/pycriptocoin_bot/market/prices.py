@@ -40,13 +40,33 @@ class Ticker24h:
 
 
 def format_number(value: Decimal) -> str:
-    """Formata números no padrão brasileiro."""
+    """
+    Formata números no padrão brasileiro sem ocultar preços muito pequenos.
 
-    formatted = f"{value:,.2f}"
+    Valores a partir de 1 usam duas casas decimais. Abaixo de 1, a
+    precisão aumenta para manter aproximadamente quatro algarismos
+    significativos, com limite máximo de 16 casas decimais.
+    """
+
+    number = Decimal(value)
+
+    if not number.is_finite():
+        return "Indisponível"
+
+    absolute = abs(number)
+
+    if absolute >= 1 or absolute == 0:
+        decimal_places = 2
+    else:
+        decimal_places = min(16, max(2, 3 - absolute.adjusted()))
+
+    formatted = f"{number:,.{decimal_places}f}"
+    integer_part, decimal_part = formatted.rsplit(".", 1)
+    decimal_part = decimal_part.rstrip("0").ljust(2, "0")
+
     return (
-        formatted.replace(",", "X")
-        .replace(".", ",")
-        .replace("X", ".")
+        f"{integer_part.replace(',', '.')},"
+        f"{decimal_part}"
     )
 
 
@@ -105,7 +125,7 @@ async def get_ticker_24h(
     )
 
     try:
-        return Ticker24h(
+        ticker = Ticker24h(
             symbol=data["symbol"],
             last_price=Decimal(data["lastPrice"]),
             price_change=Decimal(data["priceChange"]),
@@ -114,6 +134,27 @@ async def get_ticker_24h(
             low_price=Decimal(data["lowPrice"]),
             quote_volume=Decimal(data["quoteVolume"]),
         )
+
+        values = (
+            ticker.last_price,
+            ticker.price_change,
+            ticker.price_change_percent,
+            ticker.high_price,
+            ticker.low_price,
+            ticker.quote_volume,
+        )
+        if not all(value.is_finite() for value in values):
+            raise InvalidOperation
+
+        if (
+            ticker.last_price <= 0
+            or ticker.high_price <= 0
+            or ticker.low_price <= 0
+            or ticker.quote_volume < 0
+        ):
+            raise InvalidOperation
+
+        return ticker
     except (KeyError, InvalidOperation, TypeError, ValueError) as error:
         raise BinanceAPIError(
             "Não foi possível interpretar os dados da Binance."

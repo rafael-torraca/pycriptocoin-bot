@@ -12,6 +12,7 @@ from pycriptocoin_bot.bot.handlers import (
     alerta,
     alertas,
     cadastrar,
+    buscar,
     listar,
     preco,
     reativar_alerta,
@@ -27,6 +28,7 @@ from pycriptocoin_bot.database.classification_states import (
     initialize_classification_state_table,
 )
 from pycriptocoin_bot.database.connection import initialize_database
+from pycriptocoin_bot.market.catalog import BinanceSymbolCatalog
 from pycriptocoin_bot.market.monitor import monitor_loop
 
 
@@ -51,6 +53,10 @@ async def start_monitoring(application: Application) -> None:
     application.bot_data["settings"] = replace(
         settings,
         http_client=client,
+    )
+    application.bot_data["symbol_catalog"] = BinanceSymbolCatalog(
+        base_url=settings.binance_base_url,
+        client=client,
     )
 
     application.bot_data["monitor_task"] = asyncio.create_task(
@@ -101,6 +107,7 @@ def main() -> None:
     handlers = (
         ("start", start),
         ("ajuda", ajuda),
+        ("buscar", buscar),
         ("preco", preco),
         ("cadastrar", cadastrar),
         ("listar", listar),

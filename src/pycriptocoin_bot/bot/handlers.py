@@ -36,6 +36,8 @@ from pycriptocoin_bot.market.catalog import (
     QUOTE_ASSET_PRIORITY,
     normalize_symbol_query,
 )
+from pycriptocoin_bot.bot.ux import HELP_TEXT, send_main_menu
+
 from pycriptocoin_bot.market.prices import (
     BinanceAPIError,
     format_number,
@@ -77,76 +79,32 @@ async def start(
     update: Update,
     context: ContextTypes.DEFAULT_TYPE,
 ) -> None:
-    """Apresenta o bot ao usuário."""
+    """Inicia o bot e apresenta o menu principal."""
+
+    del context
 
     if update.effective_message is None:
         return
 
-    await update.effective_message.reply_text(
-        "<b>PyCriptoCoinBot by r.ToRRaCa</b>!\n\n"
-
-        "Posso acompanhar o mercado, apresentar a tendência "
-        "dos ativos e enviar alertas personalizados de preço.\n\n"
-        "Utilize /ajuda para conhecer os comandos.\n\n"
-
-        "https://github.com/rafael-torraca",
-        parse_mode=ParseMode.HTML,
-    )
-
+    await send_main_menu(update.effective_message)
 
 
 async def ajuda(
     update: Update,
     context: ContextTypes.DEFAULT_TYPE,
 ) -> None:
-    """Apresenta os comandos disponíveis."""
+    """Apresenta o guia de uso organizado por finalidade."""
+
+    del context
 
     if update.effective_message is None:
         return
 
-    
     await update.effective_message.reply_text(
-        "<b>PyCriptoCoinBot by r.ToRRaCa</b>\n\n"
-
-        "<b>AJUDA E INFORMAÇÕES</b>\n"
-        "/start - Apresenta o bot e suas funcionalidades\n"
-        "/ajuda - Exibe a lista de comandos disponíveis\n\n"
-
-        "<b>CONSULTA E PESQUISA DE ATIVOS</b>\n"
-        "/buscar link - Pesquisa pares Spot disponíveis na Binance\n"
-        "/preco BTCUSDT - Consulta preço e estatísticas de um par\n"
-        "/preco bitcoin - Seleciona automaticamente o par preferencial\n\n"
-
-        "<b>ALERTAS DE PREÇO</b>\n"
-        "/alertas - Lista todos os alertas de preço cadastrados\n"
-        "/alerta BTCUSDT abaixo 50000 - Alerta abaixo de 50.000 na moeda de cotação\n"
-        "/alerta ETHBTC acima 0.05 - Alerta acima de 0,05 BTC\n"
-        "/remover_alerta 1 - Exclui o alerta identificado pelo número 1\n"
-        "/reativar_alerta 1 - Reativa um alerta disparado\n\n"
-
-        "<b>MONITORAMENTO DE CRIPTOMOEDAS</b>\n"
-        "/cadastrar LINKUSDT - Cadastra um par Spot e gera análise técnica\n"
-        "/cadastrar bitcoin - Cadastra o par preferencial do Bitcoin\n"
-        "/listar - Exibe os pares monitorados\n"
-        "/remover LINKUSDT - Remove um par do monitoramento\n"
-        "/mercado - Resume as condições dos ativos acompanhados\n\n"
-
-        "<b>OBSERVAÇÕES</b>\n"
-        "O catálogo é consultado dinamicamente na Binance e fica em cache por uma hora.\n"
-        "Use o par completo para escolher a moeda de cotação, por exemplo ETHBTC.\n"
-        "Os preços e as metas dos alertas usam a moeda de cotação do par escolhido.\n"
-        "Utilize ponto ou vírgula para informar casas decimais.\n"
-        "Os alertas são verificados automaticamente pelo monitor.",
-
+        HELP_TEXT,
         parse_mode=ParseMode.HTML,
     )
 
-
-
-
-# ============================================================
-# FORMATAÇÃO DOS INDICADORES
-# ============================================================
 
 def format_technical_value(
     value,
@@ -752,9 +710,9 @@ async def cadastrar(
         await update.effective_message.reply_text(
             "Informe uma criptomoeda.\n\n"
             "Exemplos:\n"
-            "/cadastrar bitcoin\n"
-            "/cadastrar ethereum\n"
-            "/cadastrar solana"
+            "/adicionar bitcoin\n"
+            "/adicionar ethereum\n"
+            "/adicionar solana"
         )
         return
 
@@ -977,7 +935,7 @@ async def listar(
     if not assets:
         await update.effective_message.reply_text(
             "Você ainda não cadastrou criptomoedas.\n\n"
-            "Experimente: /cadastrar bitcoin"
+            "Experimente: /adicionar bitcoin"
         )
         return
 

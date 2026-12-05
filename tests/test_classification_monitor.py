@@ -368,6 +368,7 @@ def test_build_classification_message():
 
     message = classification_monitor.build_classification_message(
         symbol="BTCUSDT",
+        asset_name="Bitcoin",
         previous_code="bullish",
         current_code="correction",
     )
@@ -429,3 +430,31 @@ async def test_notification_continues_after_telegram_error(
     )
 
     assert application.bot.send_message.await_count == 2
+
+
+
+@pytest.mark.anyio
+async def test_dynamic_spot_pair_uses_the_registered_asset_name(
+    application,
+):
+    """Pares fora da antiga lista fixa também geram notificações."""
+
+    users = [
+        SimpleNamespace(
+            chat_id=123,
+            asset_name="Chainlink",
+        )
+    ]
+
+    await classification_monitor.send_classification_notification(
+        application=application,
+        symbol="LINKBTC",
+        previous_code="bullish",
+        current_code="correction",
+        users=users,
+    )
+
+    application.bot.send_message.assert_awaited_once()
+    message = application.bot.send_message.await_args.kwargs["text"]
+
+    assert "Chainlink (LINKBTC)" in message

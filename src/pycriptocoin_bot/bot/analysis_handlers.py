@@ -10,11 +10,13 @@ from telegram.ext import ContextTypes
 from pycriptocoin_bot.bot.handlers import (
     analyze_asset,
     build_technical_report,
-    classification_emoji,
     resolve_market_symbol,
-    split_telegram_message,
 )
 from pycriptocoin_bot.market.prices import BinanceAPIError
+from pycriptocoin_bot.bot.presentation import (
+    classification_emoji,
+    split_telegram_message,
+)
 from pycriptocoin_bot.market.interpretation import build_asset_interpretation
 
 

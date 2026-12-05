@@ -230,7 +230,7 @@ async def build_alerts_screen(
         )
     ])
 
-    return "\\n".join(lines), InlineKeyboardMarkup(keyboard)
+    return "\n".join(lines), InlineKeyboardMarkup(keyboard)
 
 
 async def send_main_menu(message) -> None:
@@ -353,7 +353,6 @@ async def menu_callback(
         if update.effective_user is None or update.effective_chat is None:
             return
 
-        settings = context.application.bot_data["settings"]
         text, keyboard = await build_alerts_screen(
             context,
             update.effective_user.id,

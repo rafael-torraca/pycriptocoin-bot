@@ -574,7 +574,7 @@ async def buscar(
     await update.effective_message.reply_text("\n".join(lines))
 
 
-async def preco(
+async def cotacao(
     update: Update,
     context: ContextTypes.DEFAULT_TYPE,
 ) -> None:
@@ -696,7 +696,7 @@ async def analyze_asset(
 # CADASTRO E MONITORAMENTO
 # ============================================================
 
-async def cadastrar(
+async def adicionar(
     update: Update,
     context: ContextTypes.DEFAULT_TYPE,
 ) -> None:
@@ -914,7 +914,7 @@ async def cadastrar(
             )
 
 
-async def listar(
+async def ativos(
     update: Update,
     context: ContextTypes.DEFAULT_TYPE,
 ) -> None:

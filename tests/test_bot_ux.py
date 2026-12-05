@@ -223,3 +223,58 @@ def test_alerts_screen_provides_reactivate_and_remove_buttons(monkeypatch):
     assert "USDT" in text
     assert "menu:alert_reactivate:7" in callback_data
     assert "menu:alert_remove:7" in callback_data
+    assert "menu:alert_create" in callback_data
+
+
+
+def test_assets_screen_offers_add_and_remove_buttons(monkeypatch):
+    monkeypatch.setattr(
+        ux,
+        "list_watched_assets",
+        lambda db_path, user_id, chat_id: [
+            SimpleNamespace(asset_name="Bitcoin", symbol="BTCUSDT")
+        ],
+    )
+    context = SimpleNamespace(
+        application=SimpleNamespace(
+            bot_data={"settings": SimpleNamespace(database_path="unused.db")}
+        )
+    )
+
+    text, keyboard = ux.build_assets_screen(
+        context=context,
+        user_id=10,
+        chat_id=20,
+    )
+    callback_data = {
+        button.callback_data
+        for row in keyboard.inline_keyboard
+        for button in row
+    }
+
+    assert "Bitcoin (BTCUSDT)" in text
+    assert "menu:asset_remove:BTCUSDT" in callback_data
+    assert "menu:add" in callback_data
+
+
+def test_menu_text_parses_the_price_alert_fields(monkeypatch):
+    from pycriptocoin_bot.bot import handlers
+
+    create_alert = AsyncMock()
+    monkeypatch.setattr(handlers, "alerta", create_alert)
+
+    message = SimpleNamespace(
+        text="BTCUSDT abaixo 50000",
+        reply_text=AsyncMock(),
+    )
+    update = SimpleNamespace(effective_message=message)
+    context = SimpleNamespace(
+        user_data={"pending_menu_action": "alert_create"},
+        application=object(),
+    )
+
+    asyncio.run(ux.handle_menu_text(update, context))
+
+    create_alert.assert_awaited_once()
+    forwarded_context = create_alert.await_args.args[1]
+    assert forwarded_context.args == ["BTCUSDT", "abaixo", "50000"]

@@ -127,8 +127,9 @@ def test_load_settings_rejects_insufficient_candle_history(monkeypatch):
         config.load_settings()
 
 
-def test_load_settings_rejects_invalid_log_level(monkeypatch):
-    monkeypatch.setenv("LOG_LEVEL", "VERBOSE")
+@pytest.mark.parametrize("level", ["VERBOSE", "NOTSET", "WARN", "FATAL"])
+def test_load_settings_rejects_undocumented_log_levels(monkeypatch, level):
+    monkeypatch.setenv("LOG_LEVEL", level)
 
     with pytest.raises(RuntimeError, match="LOG_LEVEL"):
         config.load_settings()

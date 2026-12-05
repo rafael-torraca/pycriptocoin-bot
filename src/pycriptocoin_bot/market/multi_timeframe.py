@@ -198,13 +198,19 @@ async def get_timeframe_analysis(
         )
 
     # Busca os candles na Binance.
-    candles = await get_closed_candles(
-        symbol=symbol,
-        base_url=settings.binance_base_url,
-        interval=interval,
-        limit=settings.technical_candle_limit,
-        client=settings.http_client,
-    )
+    candle_kwargs = {
+        "symbol": symbol,
+        "base_url": settings.binance_base_url,
+        "interval": interval,
+        "limit": settings.technical_candle_limit,
+    }
+
+    http_client = getattr(settings, "http_client", None)
+
+    if http_client is not None:
+        candle_kwargs["client"] = http_client
+
+    candles = await get_closed_candles(**candle_kwargs)
 
     if not candles:
         raise RuntimeError(

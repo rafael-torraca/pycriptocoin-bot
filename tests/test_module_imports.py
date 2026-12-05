@@ -10,6 +10,16 @@ def test_bot_handlers_module_imports_successfully():
     assert callable(handlers.cadastrar)
     assert callable(handlers.buscar)
 
+    analysis_handlers = importlib.import_module(
+        "pycriptocoin_bot.bot.analysis_handlers"
+    )
+    ux = importlib.import_module("pycriptocoin_bot.bot.ux")
+
+    assert callable(analysis_handlers.analisar)
+    assert callable(ux.menu)
+    assert callable(ux.menu_callback)
+    assert callable(ux.configuracoes)
+
 
 def test_application_entrypoint_imports_successfully():
     entrypoint = importlib.import_module(

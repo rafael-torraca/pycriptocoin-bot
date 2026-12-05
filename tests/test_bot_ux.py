@@ -189,10 +189,29 @@ def test_alerts_screen_provides_reactivate_and_remove_buttons(monkeypatch):
         ],
     )
 
-    text, keyboard = ux.build_alerts_screen(
-        db_path="unused.db",
-        user_id=10,
-        chat_id=20,
+    from pycriptocoin_bot.bot import handlers
+
+    class FakeCatalog:
+        async def get_symbols(self):
+            return [SimpleNamespace(symbol="BTCUSDT", quote_asset="USDT")]
+
+    monkeypatch.setattr(
+        handlers,
+        "get_symbol_catalog",
+        lambda context: FakeCatalog(),
+    )
+    context = SimpleNamespace(
+        application=SimpleNamespace(
+            bot_data={"settings": SimpleNamespace(database_path="unused.db")}
+        )
+    )
+
+    text, keyboard = asyncio.run(
+        ux.build_alerts_screen(
+            context=context,
+            user_id=10,
+            chat_id=20,
+        )
     )
     callback_data = {
         button.callback_data

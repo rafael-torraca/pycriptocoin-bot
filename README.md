@@ -7,6 +7,7 @@ Bot de monitoramento e análise técnica de criptomoedas pelo Telegram, desenvol
 ## Funcionalidades
 
 - Menu principal interativo com botões e solicitação direta de dados para as ações mais comuns.
+- Gerenciamento de moedas acompanhadas e alertas de preço por botões inline.
 - Comandos do Telegram organizados por finalidade e apresentados com descrições.
 - Análise pontual de qualquer par Spot sem adicioná-lo à lista de acompanhamento.
 - Consulta de preço e estatísticas de 24 horas.
@@ -31,7 +32,7 @@ O comando `/start` abre o menu principal. Os botões de adicionar, analisar, cot
 | `/cancelar` | Interrompe uma ação iniciada pelo menu. |
 | `/ajuda` | Apresenta os comandos organizados por finalidade. |
 | `/adicionar bitcoin` | Adiciona o Bitcoin à lista e apresenta a análise inicial. |
-| `/ativos` | Lista as criptomoedas acompanhadas. |
+| `/ativos` | Lista as criptomoedas acompanhadas e permite removê-las por botão. |
 | `/remover bitcoin` | Remove uma criptomoeda da lista. |
 | `/analisar ethereum` | Gera uma análise pontual sem adicionar o ativo à lista. |
 | `/mercado` | Resume a classificação das criptomoedas acompanhadas. |
@@ -39,7 +40,7 @@ O comando `/start` abre o menu principal. Os botões de adicionar, analisar, cot
 | `/buscar link` | Pesquisa pares Spot disponíveis para LINK. |
 | `/alerta BTCUSDT abaixo 50000` | Cria um alerta abaixo de 50.000 USDT. |
 | `/alerta ETHBTC acima 0.05` | Cria um alerta acima de 0,05 BTC. |
-| `/alertas` | Lista os alertas e apresenta botões para remover ou reativar. |
+| `/alertas` | Lista os alertas e permite criar, remover ou reativar pelos botões. |
 | `/configuracoes` | Explica as notificações e preferências disponíveis. |
 
 Os comandos antigos `/cadastrar`, `/listar` e `/preco` continuam funcionando como aliases de compatibilidade, mas não aparecem na lista principal de comandos do Telegram. Os comandos `/remover_alerta` e `/reativar_alerta` também continuam aceitos; no uso normal, o gerenciamento é feito pelos botões apresentados em `/alertas`.

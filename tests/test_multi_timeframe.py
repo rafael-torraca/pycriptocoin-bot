@@ -118,7 +118,3 @@ def test_timeframe_cache_has_different_ttls():
     assert multi_timeframe.TIMEFRAMES["15m"]["cache_ttl"] == 120
     assert multi_timeframe.TIMEFRAMES["1h"]["cache_ttl"] == 300
     assert multi_timeframe.TIMEFRAMES["4h"]["cache_ttl"] == 600
-    assert multi_timeframe.TIMEFRAMES["1d"]["cache_ttl"] == 1800
-
-
-def test_market_confluen

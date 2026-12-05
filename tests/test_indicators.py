@@ -418,5 +418,3 @@ def test_bullish_macd_momentum_below_zero():
 
 
 # --------------------------------------------------
-# SINAIS INTELIGENTES
-# ------------------------

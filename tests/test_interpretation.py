@@ -22,8 +22,6 @@ def test_to_decimal_returns_none_for_invalid_values(value):
 # INTERPRETAÇÃO GERAL DA CRIPTOMOEDA
 # ============================================================
 
-# ============================================================
-
 def make_complete_analysis(
     short_trend: str = "bearish",
     long_trend: str = "bearish",

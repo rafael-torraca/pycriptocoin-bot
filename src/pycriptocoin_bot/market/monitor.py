@@ -83,11 +83,17 @@ async def monitor_cycle(
         if symbol in price_alert_symbols:
 
             try:
-                current_price = await get_current_price(
-                    symbol=symbol,
-                    base_url=settings.binance_base_url,
-                    client=settings.http_client,
-                )
+                price_kwargs = {
+                    "symbol": symbol,
+                    "base_url": settings.binance_base_url,
+                }
+
+                http_client = getattr(settings, "http_client", None)
+
+                if http_client is not None:
+                    price_kwargs["client"] = http_client
+
+                current_price = await get_current_price(**price_kwargs)
 
                 await check_price_alerts(
                     application=application,

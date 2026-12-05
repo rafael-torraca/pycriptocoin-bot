@@ -203,6 +203,7 @@ async def get_timeframe_analysis(
         base_url=settings.binance_base_url,
         interval=interval,
         limit=settings.technical_candle_limit,
+        client=settings.http_client,
     )
 
     if not candles:

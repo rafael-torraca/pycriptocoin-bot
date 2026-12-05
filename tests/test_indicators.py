@@ -4,7 +4,6 @@ from decimal import Decimal
 from pycriptocoin_bot.database.models import MarketCandle
 
 from pycriptocoin_bot.market.indicators import (
-    MarketIndicators,
     analyze_trend,
     calculate_change_percent,
     calculate_ema,
@@ -13,7 +12,6 @@ from pycriptocoin_bot.market.indicators import (
     calculate_rsi,
     calculate_volume_ratio,
     detect_ema_cross,
-    evaluate_smart_signal,
 )
 
 
@@ -421,58 +419,4 @@ def test_bullish_macd_momentum_below_zero():
 
 # --------------------------------------------------
 # SINAIS INTELIGENTES
-# --------------------------------------------------
-
-
-def test_bullish_smart_signal():
-    indicators = MarketIndicators(
-        rsi=Decimal("75"),
-        volume_ratio=Decimal("2.5"),
-        change_5m_percent=Decimal("1.5"),
-    )
-
-    result = evaluate_smart_signal(
-        indicators,
-        rsi_overbought=Decimal("70"),
-        rsi_oversold=Decimal("30"),
-        volume_multiplier=Decimal("2"),
-        movement_threshold=Decimal("1"),
-    )
-
-    assert result == "bullish"
-
-
-def test_bearish_smart_signal():
-    indicators = MarketIndicators(
-        rsi=Decimal("25"),
-        volume_ratio=Decimal("3"),
-        change_5m_percent=Decimal("-1.5"),
-    )
-
-    result = evaluate_smart_signal(
-        indicators,
-        rsi_overbought=Decimal("70"),
-        rsi_oversold=Decimal("30"),
-        volume_multiplier=Decimal("2"),
-        movement_threshold=Decimal("1"),
-    )
-
-    assert result == "bearish"
-
-
-def test_no_smart_signal_without_all_conditions():
-    indicators = MarketIndicators(
-        rsi=Decimal("75"),
-        volume_ratio=Decimal("1.2"),
-        change_5m_percent=Decimal("1.5"),
-    )
-
-    result = evaluate_smart_signal(
-        indicators,
-        rsi_overbought=Decimal("70"),
-        rsi_oversold=Decimal("30"),
-        volume_multiplier=Decimal("2"),
-        movement_threshold=Decimal("1"),
-    )
-
-    assert result is None
+# ------------------------

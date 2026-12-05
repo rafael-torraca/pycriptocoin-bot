@@ -154,3 +154,55 @@ def test_users_have_independent_watchlists(database_path):
 
     assert len(user_two) == 1
     assert user_two[0].symbol == "ETHUSDT"
+
+def test_initialize_database_does_not_remove_existing_tables(tmp_path):
+    import sqlite3
+
+    path = tmp_path / "existing.db"
+
+    with sqlite3.connect(path) as connection:
+        connection.execute(
+            "CREATE TABLE legacy_table (value TEXT)"
+        )
+        connection.execute(
+            "INSERT INTO legacy_table (value) VALUES ('preservado')"
+        )
+
+    initialize_database(path)
+
+    with sqlite3.connect(path) as connection:
+        row = connection.execute(
+            "SELECT value FROM legacy_table"
+        ).fetchone()
+
+        tables = {
+            item[0]
+            for item in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'"
+            )
+        }
+
+    assert row == ("preservado",)
+    assert "watched_assets" in tables
+    assert "price_alerts" in tables
+    assert "legacy_table" in tables
+
+
+def test_initialize_database_does_not_create_retired_tables(database_path):
+    import sqlite3
+
+    with sqlite3.connect(database_path) as connection:
+        tables = {
+            item[0]
+            for item in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'"
+            )
+        }
+
+    assert "market_snapshots" not in tables
+    assert "market_candles" not in tables
+    assert "smart_signal_notifications" not in tables
+    assert "trend_alerts" not in tables
+    assert "trend_signal_states" not in tables
+    assert "trend_signal_notifications" not in tables
+

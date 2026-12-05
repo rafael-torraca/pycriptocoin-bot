@@ -1,8 +1,7 @@
-
 import os
 from dataclasses import dataclass
-from decimal import Decimal, InvalidOperation
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from dotenv import load_dotenv
 
@@ -10,23 +9,9 @@ from dotenv import load_dotenv
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 
-def read_decimal(name: str, default: str) -> Decimal:
-    try:
-        value = Decimal(os.getenv(name, default))
-    except InvalidOperation as error:
-        raise RuntimeError(
-            f"A configuração {name} possui um valor inválido."
-        ) from error
-
-    if not value.is_finite():
-        raise RuntimeError(
-            f"A configuração {name} precisa ser finita."
-        )
-
-    return value
-
-
 def read_integer(name: str, default: str) -> int:
+    """Lê uma configuração inteira e informa claramente valores inválidos."""
+
     try:
         return int(os.getenv(name, default))
     except ValueError as error:
@@ -40,16 +25,9 @@ class Settings:
     telegram_bot_token: str
     binance_base_url: str
     monitor_interval_seconds: int
-    movement_threshold_percent: Decimal
     database_path: Path
 
     smart_rsi_period: int
-    smart_rsi_overbought: Decimal
-    smart_rsi_oversold: Decimal
-    smart_volume_multiplier: Decimal
-    smart_movement_threshold_percent: Decimal
-    smart_signal_cooldown_seconds: int
-    candle_history_days: int
 
     technical_ema_short_period: int
     technical_ema_medium_period: int
@@ -63,9 +41,12 @@ class Settings:
 
 
 def load_settings() -> Settings:
+    """Carrega e valida somente as configurações utilizadas atualmente."""
+
+    # Variáveis do ambiente do sistema têm prioridade sobre o arquivo .env.
     load_dotenv(
-    PROJECT_ROOT / ".env",
-    override=True,
+        PROJECT_ROOT / ".env",
+        override=False,
     )
 
     telegram_token = os.getenv(
@@ -78,14 +59,21 @@ def load_settings() -> Settings:
             "TELEGRAM_BOT_TOKEN não encontrado no arquivo .env"
         )
 
+    binance_base_url = os.getenv(
+        "BINANCE_BASE_URL",
+        "https://data-api.binance.vision",
+    ).strip().rstrip("/")
+
+    parsed_url = urlsplit(binance_base_url)
+
+    if parsed_url.scheme not in {"http", "https"} or not parsed_url.netloc:
+        raise RuntimeError(
+            "BINANCE_BASE_URL precisa ser uma URL HTTP ou HTTPS válida."
+        )
+
     monitor_interval = read_integer(
         "MONITOR_INTERVAL_SECONDS",
         "60",
-    )
-
-    movement_threshold = read_decimal(
-        "MOVEMENT_THRESHOLD_PERCENT",
-        "2.0",
     )
 
     smart_rsi_period = read_integer(
@@ -93,37 +81,6 @@ def load_settings() -> Settings:
         "14",
     )
 
-    smart_rsi_overbought = read_decimal(
-        "SMART_RSI_OVERBOUGHT",
-        "70",
-    )
-
-    smart_rsi_oversold = read_decimal(
-        "SMART_RSI_OVERSOLD",
-        "30",
-    )
-
-    smart_volume_multiplier = read_decimal(
-        "SMART_VOLUME_MULTIPLIER",
-        "2.0",
-    )
-
-    smart_movement_threshold = read_decimal(
-        "SMART_MOVEMENT_THRESHOLD_PERCENT",
-        "1.0",
-    )
-
-    smart_cooldown = read_integer(
-        "SMART_SIGNAL_COOLDOWN_SECONDS",
-        "1800",
-    )
-
-    candle_history_days = read_integer(
-        "CANDLE_HISTORY_DAYS",
-        "7",
-    )
-
-    # Configurações das médias exponenciais.
     ema_short = read_integer(
         "TECHNICAL_EMA_SHORT_PERIOD",
         "9",
@@ -139,7 +96,6 @@ def load_settings() -> Settings:
         "200",
     )
 
-    # Configurações do MACD.
     macd_fast = read_integer(
         "TECHNICAL_MACD_FAST_PERIOD",
         "12",
@@ -160,15 +116,9 @@ def load_settings() -> Settings:
         "500",
     )
 
-    # Validação das configurações gerais.
     if monitor_interval < 1:
         raise RuntimeError(
             "MONITOR_INTERVAL_SECONDS precisa ser maior que zero."
-        )
-
-    if movement_threshold <= 0:
-        raise RuntimeError(
-            "MOVEMENT_THRESHOLD_PERCENT precisa ser positivo."
         )
 
     if smart_rsi_period < 2:
@@ -176,41 +126,11 @@ def load_settings() -> Settings:
             "SMART_RSI_PERIOD precisa ser pelo menos 2."
         )
 
-    if not (
-        Decimal("0") <= smart_rsi_oversold
-        < smart_rsi_overbought <= Decimal("100")
-    ):
-        raise RuntimeError(
-            "Os limites do RSI são inválidos."
-        )
-
-    if smart_volume_multiplier <= 1:
-        raise RuntimeError(
-            "SMART_VOLUME_MULTIPLIER precisa ser maior que 1."
-        )
-
-    if smart_movement_threshold <= 0:
-        raise RuntimeError(
-            "SMART_MOVEMENT_THRESHOLD_PERCENT precisa ser positivo."
-        )
-
-    if smart_cooldown < 1:
-        raise RuntimeError(
-            "SMART_SIGNAL_COOLDOWN_SECONDS precisa ser positivo."
-        )
-
-    if candle_history_days < 1:
-        raise RuntimeError(
-            "CANDLE_HISTORY_DAYS precisa ser pelo menos 1."
-        )
-
-    # Validação das EMAs.
     if not (1 <= ema_short < ema_medium < ema_long):
         raise RuntimeError(
             "Os períodos das EMAs precisam estar em ordem crescente."
         )
 
-    # Validação do MACD.
     if not (1 <= macd_fast < macd_slow):
         raise RuntimeError(
             "O MACD rápido precisa ser menor que o MACD lento."
@@ -221,8 +141,6 @@ def load_settings() -> Settings:
             "O período do sinal MACD precisa ser positivo."
         )
 
-    # Histórico adicional para reduzir a influência
-    # do período inicial de formação da EMA longa.
     minimum_history = max(
         ema_long + 100,
         macd_slow + macd_signal - 1,
@@ -240,36 +158,22 @@ def load_settings() -> Settings:
             "DATABASE_PATH",
             "data/crypto_alert.db",
         )
-    )
+    ).expanduser()
 
     if not database_path.is_absolute():
         database_path = PROJECT_ROOT / database_path
 
     return Settings(
         telegram_bot_token=telegram_token,
-        binance_base_url=os.getenv(
-            "BINANCE_BASE_URL",
-            "https://data-api.binance.vision",
-        ),
+        binance_base_url=binance_base_url,
         monitor_interval_seconds=monitor_interval,
-        movement_threshold_percent=movement_threshold,
         database_path=database_path,
-
         smart_rsi_period=smart_rsi_period,
-        smart_rsi_overbought=smart_rsi_overbought,
-        smart_rsi_oversold=smart_rsi_oversold,
-        smart_volume_multiplier=smart_volume_multiplier,
-        smart_movement_threshold_percent=smart_movement_threshold,
-        smart_signal_cooldown_seconds=smart_cooldown,
-        candle_history_days=candle_history_days,
-
         technical_ema_short_period=ema_short,
         technical_ema_medium_period=ema_medium,
         technical_ema_long_period=ema_long,
-
         technical_macd_fast_period=macd_fast,
         technical_macd_slow_period=macd_slow,
         technical_macd_signal_period=macd_signal,
-
         technical_candle_limit=candle_limit,
     )

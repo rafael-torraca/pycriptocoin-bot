@@ -1,0 +1,51 @@
+import sqlite3
+from pathlib import Path
+
+
+def backup_database(
+    database_path: Path,
+    backup_path: Path,
+) -> None:
+    """Cria um backup consistente do SQLite usando a API nativa de backup."""
+
+    database_path = Path(database_path)
+    backup_path = Path(backup_path)
+
+    if not database_path.is_file():
+        raise FileNotFoundError(
+            f"Banco de dados não encontrado: {database_path}"
+        )
+
+    backup_path.parent.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+
+    if database_path.resolve() == backup_path.resolve():
+        raise ValueError(
+            "O arquivo de backup não pode ser o próprio banco de dados."
+        )
+
+    temporary_path = backup_path.with_name(
+        f"{backup_path.name}.tmp"
+    )
+
+    try:
+        with sqlite3.connect(database_path) as source:
+            with sqlite3.connect(temporary_path) as destination:
+                source.backup(destination)
+
+                result = destination.execute(
+                    "PRAGMA integrity_check"
+                ).fetchone()
+
+                if result is None or result[0] != "ok":
+                    raise sqlite3.DatabaseError(
+                        "O backup gerado não passou na verificação de integridade."
+                    )
+
+        temporary_path.replace(backup_path)
+
+    except Exception:
+        temporary_path.unlink(missing_ok=True)
+        raise

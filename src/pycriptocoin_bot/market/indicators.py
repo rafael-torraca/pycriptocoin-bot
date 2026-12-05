@@ -474,36 +474,3 @@ def analyze_trend(
         macd_position=macd_position,
         ema_cross=ema_cross,
     )
-
-
-def evaluate_smart_signal(
-    indicators: MarketIndicators,
-    rsi_overbought: Decimal,
-    rsi_oversold: Decimal,
-    volume_multiplier: Decimal,
-    movement_threshold: Decimal,
-) -> str | None:
-    """Avalia sinais que combinam RSI, volume e movimento."""
-
-    rsi = indicators.rsi
-    volume_ratio = indicators.volume_ratio
-    change = indicators.change_5m_percent
-
-    if rsi is None or volume_ratio is None or change is None:
-        return None
-
-    if (
-        rsi >= rsi_overbought
-        and volume_ratio >= volume_multiplier
-        and change >= movement_threshold
-    ):
-        return "bullish"
-
-    if (
-        rsi <= rsi_oversold
-        and volume_ratio >= volume_multiplier
-        and change <= -movement_threshold
-    ):
-        return "bearish"
-
-    return None

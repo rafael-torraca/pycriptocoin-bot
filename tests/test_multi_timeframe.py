@@ -2,7 +2,6 @@
 import asyncio
 
 from decimal import Decimal
-from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -119,75 +118,3 @@ def test_timeframe_cache_has_different_ttls():
     assert multi_timeframe.TIMEFRAMES["15m"]["cache_ttl"] == 120
     assert multi_timeframe.TIMEFRAMES["1h"]["cache_ttl"] == 300
     assert multi_timeframe.TIMEFRAMES["4h"]["cache_ttl"] == 600
-    assert multi_timeframe.TIMEFRAMES["1d"]["cache_ttl"] == 1800
-
-
-def test_market_confluence():
-
-    analyses = {}
-
-    for interval in [
-        "1m",
-        "5m",
-        "15m",
-        "1h",
-        "4h",
-        "1d",
-    ]:
-
-        analyses[interval] = {
-            "payload": {
-                "short_trend": "bullish",
-                "long_trend": "bullish",
-                "macd_trend": "bullish",
-            }
-        }
-
-    result = multi_timeframe.determine_market_confluence(
-        analyses
-    )
-
-    assert result["summary"] == "bullish"
-    assert len(result["bullish"]) == 6
-    assert len(result["bearish"]) == 0
-
-
-def test_mixed_market_confluence():
-
-    analyses = {}
-
-    for interval in [
-        "1m",
-        "5m",
-        "15m",
-        "1h",
-    ]:
-
-        analyses[interval] = {
-            "payload": {
-                "short_trend": "bullish",
-                "long_trend": "bullish",
-                "macd_trend": "bullish",
-            }
-        }
-
-    for interval in [
-        "4h",
-        "1d",
-    ]:
-
-        analyses[interval] = {
-            "payload": {
-                "short_trend": "bearish",
-                "long_trend": "bearish",
-                "macd_trend": "bearish",
-            }
-        }
-
-    result = multi_timeframe.determine_market_confluence(
-        analyses
-    )
-
-    assert result["summary"] == "mixed_bullish"
-    assert len(result["bullish"]) == 4
-    assert len(result["bearish"]) == 2

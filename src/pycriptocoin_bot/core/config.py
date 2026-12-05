@@ -1,5 +1,8 @@
 import logging
 import os
+from dataclasses import field
+
+import httpx
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -52,6 +55,11 @@ class Settings:
     technical_macd_signal_period: int
 
     technical_candle_limit: int
+    http_client: httpx.AsyncClient | None = field(
+        default=None,
+        repr=False,
+        compare=False,
+    )
 
 
 def load_settings() -> Settings:

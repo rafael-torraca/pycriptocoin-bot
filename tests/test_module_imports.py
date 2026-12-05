@@ -19,6 +19,8 @@ def test_bot_handlers_module_imports_successfully():
     assert callable(ux.menu)
     assert callable(ux.menu_callback)
     assert callable(ux.configuracoes)
+    assert callable(ux.cancelar)
+    assert callable(ux.handle_menu_text)
 
 
 def test_application_entrypoint_imports_successfully():

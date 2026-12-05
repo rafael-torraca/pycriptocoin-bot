@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily PyCriptoCoinBot SQLite backup schedule
+
+[Timer]
+OnCalendar=*-*-* 03:00:00
+Persistent=true
+RandomizedDelaySec=15m
+Unit=pycriptocoin-backup.service
+
+[Install]
+WantedBy=timers.target

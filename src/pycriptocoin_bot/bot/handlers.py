@@ -33,6 +33,7 @@ from pycriptocoin_bot.market.multi_timeframe import (
 from pycriptocoin_bot.market.catalog import (
     ASSET_ALIASES,
     BinanceSymbolCatalog,
+    QUOTE_ASSET_PRIORITY,
     normalize_symbol_query,
 )
 from pycriptocoin_bot.market.prices import (
@@ -1046,6 +1047,13 @@ async def remover(
         # Para isso, procuramos apenas na própria lista do usuário e só
         # aceitamos um resultado inequívoco.
         normalized_query = normalize_symbol_query(context.args[0])
+
+        if not normalized_query:
+            await update.effective_message.reply_text(
+                "Informe um ticker ou par válido para remover."
+            )
+            return
+
         base_asset = ASSET_ALIASES.get(
             normalized_query,
             normalized_query,
@@ -1061,7 +1069,11 @@ async def remover(
             if (
                 normalize_symbol_query(asset.symbol) == normalized_query
                 or normalize_symbol_query(asset.asset_name) == normalized_query
-                or normalize_symbol_query(asset.symbol).startswith(base_asset)
+                or any(
+                    normalize_symbol_query(asset.symbol)
+                    == f"{base_asset}{quote_asset}"
+                    for quote_asset in QUOTE_ASSET_PRIORITY
+                )
             )
         ]
 

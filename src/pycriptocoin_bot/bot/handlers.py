@@ -90,7 +90,7 @@ async def start(
 ) -> None:
     """Inicia o bot e apresenta o menu principal."""
 
-    context.user_data.pop("pending_menu_action", None)
+    context.chat_data.pop("pending_menu_action", None)
 
     if update.effective_message is None:
         return

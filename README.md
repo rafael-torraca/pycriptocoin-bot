@@ -121,6 +121,8 @@ As variáveis atualmente utilizadas são:
 | `BINANCE_BASE_URL` | `https://data-api.binance.vision` | Base da API pública da Binance. |
 | `MONITOR_INTERVAL_SECONDS` | `60` | Intervalo do monitor automático. |
 | `DATABASE_PATH` | `data/crypto_alert.db` | Caminho do banco SQLite. |
+| `DATABASE_BACKUP_DIR` | `backups` | Diretório dos backups SQLite com data e hora no nome. |
+| `DATABASE_BACKUP_RETENTION_DAYS` | `14` | Quantidade de dias para manter backups automáticos. |
 | `LOG_LEVEL` | `INFO` | Nível dos registros: DEBUG, INFO, WARNING, ERROR ou CRITICAL. |
 | `LOG_FILE_PATH` | `logs/pycriptocoin-bot.log` | Caminho do arquivo de log com rotação automática. |
 | `SMART_RSI_PERIOD` | `14` | Período usado no cálculo do RSI. |
@@ -181,9 +183,74 @@ pycriptocoin-bot/
 
 ## Banco de dados e atualização
 
-O SQLite armazena ativos monitorados, alertas de preço, cache e estados de classificação. O projeto não deve apagar nem substituir o banco para atualizar o código. Faça backup antes de alterações estruturais. O módulo `pycriptocoin_bot.database.backup` disponibiliza a função `backup_database(database_path, backup_path)`, que usa a API de backup do SQLite e verifica a integridade do arquivo gerado. A rotina de backup deve ser agendada no ambiente de hospedagem e os arquivos devem ser armazenados fora do diretório temporário da aplicação.
+O SQLite armazena ativos monitorados, alertas de preço, cache e estados de classificação. O projeto não deve apagar nem substituir o banco para atualizar o código. Faça backup antes de alterações estruturais. O módulo `pycriptocoin_bot.database.backup` disponibiliza a função `backup_database(database_path, backup_path)`, que usa a API de backup do SQLite e verifica a integridade do arquivo gerado.
+
+O comando `uv run python -m pycriptocoin_bot.database.backup_cli` cria um backup com nome único, valida a integridade e remove apenas os backups antigos que seguem o padrão `crypto_alert_*.db`. A retenção padrão é de 14 dias e pode ser ajustada por `DATABASE_BACKUP_RETENTION_DAYS`. Configure `DATABASE_BACKUP_DIR` para um diretório persistente fora da área temporária da aplicação. O agendamento diário é feito pelo `systemd` quando usado o modelo de implantação incluído em `deploy/systemd/`.
 
 A limpeza do código não executa `DROP TABLE`: tabelas antigas que já existam em bancos criados por versões anteriores permanecem no arquivo, embora deixem de ser utilizadas pelo aplicativo.
+
+## Execução contínua em uma VM Linux com systemd
+
+O repositório inclui unidades `systemd` de referência para manter o bot em execução e criar backups diários. Elas usam um usuário de sistema sem privilégios administrativos e diretórios persistentes separados para banco, logs e backups.
+
+O exemplo pressupõe que o projeto esteja instalado em `/opt/pycriptocoin-bot` e que o usuário de serviço se chame `pycriptocoin`.
+
+1. Crie o usuário e os diretórios persistentes:
+
+```bash
+sudo useradd --system --create-home --home-dir /opt/pycriptocoin-bot --shell /usr/sbin/nologin pycriptocoin
+sudo install -d -o pycriptocoin -g pycriptocoin /var/lib/pycriptocoin-bot
+sudo install -d -o pycriptocoin -g pycriptocoin /var/log/pycriptocoin-bot
+sudo install -d -o pycriptocoin -g pycriptocoin /var/backups/pycriptocoin-bot
+```
+
+2. Disponibilize o código em `/opt/pycriptocoin-bot`, instale o `uv` e, dentro dessa pasta, instale as dependências de produção:
+
+```bash
+sudo -u pycriptocoin uv sync --locked --no-dev
+```
+
+O projeto requer Python 3.15 ou superior. O `uv` pode instalar a versão indicada pelo arquivo `.python-version` durante a sincronização.
+
+3. Crie o arquivo `/opt/pycriptocoin-bot/.env` com o token do Telegram e as configurações necessárias. Restrinja a leitura ao usuário de serviço:
+
+```bash
+sudo chown pycriptocoin:pycriptocoin /opt/pycriptocoin-bot/.env
+sudo chmod 600 /opt/pycriptocoin-bot/.env
+```
+
+4. Instale as unidades do repositório:
+
+```bash
+sudo install -m 0644 deploy/systemd/pycriptocoin-bot.service /etc/systemd/system/
+sudo install -m 0644 deploy/systemd/pycriptocoin-backup.service /etc/systemd/system/
+sudo install -m 0644 deploy/systemd/pycriptocoin-backup.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+```
+
+5. Ative o bot e o agendamento diário de backup:
+
+```bash
+sudo systemctl enable --now pycriptocoin-bot.service
+sudo systemctl enable --now pycriptocoin-backup.timer
+```
+
+Verifique o serviço e os logs:
+
+```bash
+sudo systemctl status pycriptocoin-bot.service
+sudo journalctl -u pycriptocoin-bot.service -f
+sudo systemctl list-timers pycriptocoin-backup.timer
+```
+
+O timer executa o backup diariamente às 03:00 no fuso horário configurado no servidor, com um atraso aleatório de até 15 minutos. A opção `Persistent=true` permite executar uma ocorrência perdida quando o servidor voltar a ficar disponível. É possível testar o backup manualmente com:
+
+```bash
+sudo systemctl start pycriptocoin-backup.service
+sudo journalctl -u pycriptocoin-backup.service -n 50
+```
+
+As unidades usam `/var/lib/pycriptocoin-bot`, `/var/log/pycriptocoin-bot` e `/var/backups/pycriptocoin-bot` como locais persistentes. Ajuste os caminhos das unidades se escolher outros diretórios. Não armazene o banco ou os backups apenas no diretório temporário do sistema ou dentro de um container efêmero.
 
 O arquivo do banco local e seus arquivos auxiliares são ignorados pelo Git. Não versione bancos que contenham dados de usuários.
 

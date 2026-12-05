@@ -1,4 +1,6 @@
+import os
 import sqlite3
+import tempfile
 from contextlib import closing
 from pathlib import Path
 
@@ -27,9 +29,13 @@ def backup_database(
             "O arquivo de backup não pode ser o próprio banco de dados."
         )
 
-    temporary_path = backup_path.with_name(
-        f"{backup_path.name}.tmp"
+    file_descriptor, temporary_name = tempfile.mkstemp(
+        prefix=f".{backup_path.name}.",
+        suffix=".tmp",
+        dir=backup_path.parent,
     )
+    os.close(file_descriptor)
+    temporary_path = Path(temporary_name)
 
     try:
         # O context manager padrão de sqlite3 controla transações, mas não

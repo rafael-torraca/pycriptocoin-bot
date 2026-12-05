@@ -172,7 +172,12 @@ pycriptocoin-bot/
 │       │   └── config.py
 │       ├── bot/
 │       │   ├── handlers.py
+│       │   ├── analysis_handlers.py
 │       │   ├── market_handlers.py
+│       │   ├── market_access.py
+│       │   ├── technical_reports.py
+│       │   ├── presentation.py
+│       │   ├── ux.py
 │       │   └── error_handlers.py
 │       ├── alerts/
 │       │   ├── classification_monitor.py
@@ -205,7 +210,7 @@ pycriptocoin-bot/
 
 ## Banco de dados e atualização
 
-O SQLite armazena ativos monitorados, alertas de preço, cache e estados de classificação. O projeto não deve apagar nem substituir o banco para atualizar o código. Faça backup antes de alterações estruturais. O módulo `pycriptocoin_bot.database.backup` disponibiliza a função `backup_database(database_path, backup_path)`, que usa a API de backup do SQLite e verifica a integridade do arquivo gerado.
+O SQLite armazena ativos monitorados, alertas de preço, cache e estados de classificação. O monitor remove diariamente entradas de cache com mais de 24 horas; esse prazo é superior ao maior TTL usado nas análises. O projeto não deve apagar nem substituir o banco para atualizar o código. Faça backup antes de alterações estruturais. O módulo `pycriptocoin_bot.database.backup` disponibiliza a função `backup_database(database_path, backup_path)`, que usa a API de backup do SQLite e verifica a integridade do arquivo gerado.
 
 O comando `uv run python -m pycriptocoin_bot.database.backup_cli` cria um backup com nome único, valida a integridade e remove apenas os backups antigos que seguem o padrão `crypto_alert_*.db`. A retenção padrão é de 14 dias e pode ser ajustada por `DATABASE_BACKUP_RETENTION_DAYS`. Configure `DATABASE_BACKUP_DIR` para um diretório persistente fora da área temporária da aplicação. O agendamento diário é feito pelo `systemd` quando usado o modelo de implantação incluído em `deploy/systemd/`.
 

@@ -13,6 +13,8 @@ from telegram.ext import ContextTypes
 from pycriptocoin_bot.database.connection import (
     list_price_alerts,
     list_watched_assets,
+    reactivate_price_alert,
+    remove_price_alert,
 )
 
 
@@ -29,8 +31,6 @@ BOT_COMMANDS = (
     BotCommand("buscar", "Pesquisar pares Spot da Binance"),
     BotCommand("alerta", "Criar um alerta de preço"),
     BotCommand("alertas", "Consultar seus alertas"),
-    BotCommand("remover_alerta", "Excluir um alerta"),
-    BotCommand("reativar_alerta", "Reativar um alerta disparado"),
     BotCommand("configuracoes", "Ver suas configurações"),
 )
 
@@ -50,8 +50,7 @@ HELP_TEXT = (
     "/alerta BTCUSDT abaixo 50000 — alerta abaixo de 50.000 USDT\n"
     "/alerta ETHBTC acima 0.05 — alerta acima de 0,05 BTC\n"
     "/alertas — consulta seus alertas\n"
-    "/remover_alerta 1 — exclui o alerta número 1\n"
-    "/reativar_alerta 1 — reativa um alerta disparado\n\n"
+    "Use os botões exibidos em /alertas para remover ou reativar alertas.\n\n"
     "<b>4. CONFIGURAÇÕES</b>\n"
     "/configuracoes — consulta as notificações e preferências atuais\n"
     "/menu — volta ao menu principal\n\n"
@@ -138,6 +137,66 @@ def back_to_menu_keyboard() -> InlineKeyboardMarkup:
             )
         ]]
     )
+
+
+def build_alerts_screen(
+    db_path,
+    user_id: int,
+    chat_id: int,
+    feedback: str | None = None,
+) -> tuple[str, InlineKeyboardMarkup]:
+    """Monta a lista de alertas com botões de gerenciamento."""
+
+    alerts = list_price_alerts(db_path, user_id, chat_id)
+    lines = ["<b>🔔 SEUS ALERTAS DE PREÇO</b>", ""]
+    keyboard = []
+
+    if feedback:
+        lines.extend([feedback, ""])
+
+    if not alerts:
+        lines.extend([
+            "Você ainda não possui alertas.",
+            "",
+            "Exemplo:",
+            "<code>/alerta BTCUSDT abaixo 50000</code>",
+        ])
+    else:
+        for item in alerts:
+            condition = "acima de" if item.direction == "above" else "abaixo de"
+            status = "🟢 Ativo" if item.active else "⚪ Disparado / inativo"
+            lines.extend([
+                f"<b>Alerta #{item.id}</b>",
+                f"{escape(item.asset_name)} ({escape(item.symbol)})",
+                f"Meta: {condition} {escape(str(item.target_price))}",
+                f"Status: {status}",
+                "",
+            ])
+
+            controls = []
+            if not item.active:
+                controls.append(
+                    InlineKeyboardButton(
+                        f"♻️ Reativar #{item.id}",
+                        callback_data=f"menu:alert_reactivate:{item.id}",
+                    )
+                )
+            controls.append(
+                InlineKeyboardButton(
+                    f"🗑 Remover #{item.id}",
+                    callback_data=f"menu:alert_remove:{item.id}",
+                )
+            )
+            keyboard.append(controls)
+
+    keyboard.append([
+        InlineKeyboardButton(
+            "⬅️ Voltar ao menu",
+            callback_data="menu:home",
+        )
+    ])
+
+    return "\n".join(lines), InlineKeyboardMarkup(keyboard)
 
 
 async def send_main_menu(message) -> None:
@@ -260,45 +319,70 @@ async def menu_callback(
             return
 
         settings = context.application.bot_data["settings"]
-        alerts = list_price_alerts(
+        text, keyboard = build_alerts_screen(
             settings.database_path,
             update.effective_user.id,
             update.effective_chat.id,
         )
+        await query.edit_message_text(
+            text,
+            parse_mode="HTML",
+            reply_markup=keyboard,
+        )
+        return
 
-        lines = ["<b>🔔 SEUS ALERTAS DE PREÇO</b>", ""]
+    if action.startswith("alert_remove:") or action.startswith("alert_reactivate:"):
+        if update.effective_user is None or update.effective_chat is None:
+            return
 
-        if not alerts:
-            lines.extend([
-                "Você ainda não possui alertas.",
-                "",
-                "Exemplo:",
-                "/alerta BTCUSDT abaixo 50000",
-            ])
+        action_name, _, raw_alert_id = action.partition(":")
+        try:
+            alert_id = int(raw_alert_id)
+            if alert_id <= 0:
+                raise ValueError
+        except ValueError:
+            await query.edit_message_text(
+                "Identificação de alerta inválida.",
+                reply_markup=back_to_menu_keyboard(),
+            )
+            return
+
+        settings = context.application.bot_data["settings"]
+        if action_name == "alert_remove":
+            changed = remove_price_alert(
+                settings.database_path,
+                update.effective_user.id,
+                update.effective_chat.id,
+                alert_id,
+            )
+            feedback = (
+                f"✅ Alerta #{alert_id} removido."
+                if changed
+                else f"⚠️ O alerta #{alert_id} não foi encontrado."
+            )
         else:
-            for item in alerts:
-                condition = (
-                    "acima de"
-                    if item.direction == "above"
-                    else "abaixo de"
-                )
-                status = "🟢 Ativo" if item.active else "⚪ Disparado / inativo"
-                lines.extend([
-                    f"<b>Alerta #{item.id}</b>",
-                    f"{escape(item.asset_name)} ({escape(item.symbol)})",
-                    f"Meta: {condition} {escape(str(item.target_price))}",
-                    f"Status: {status}",
-                    "",
-                ])
-
-            lines.append(
-                "Use /remover_alerta ID para excluir um alerta."
+            changed = reactivate_price_alert(
+                settings.database_path,
+                update.effective_user.id,
+                update.effective_chat.id,
+                alert_id,
+            )
+            feedback = (
+                f"✅ Alerta #{alert_id} reativado."
+                if changed
+                else f"⚠️ O alerta #{alert_id} não pode ser reativado."
             )
 
+        text, keyboard = build_alerts_screen(
+            settings.database_path,
+            update.effective_user.id,
+            update.effective_chat.id,
+            feedback=feedback,
+        )
         await query.edit_message_text(
-            "\n".join(lines),
+            text,
             parse_mode="HTML",
-            reply_markup=back_to_menu_keyboard(),
+            reply_markup=keyboard,
         )
         return
 

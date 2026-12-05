@@ -211,6 +211,7 @@ def test_monitor_checks_price_alert_and_classifies_asset(
 
     assert price_kwargs["symbol"] == "BTCUSDT"
     assert price_kwargs["current_price"] == Decimal("100")
+    assert price_kwargs["active_alerts"] == [price_alert]
 
     classification_mock.assert_awaited_once()
 

@@ -36,7 +36,11 @@ from pycriptocoin_bot.market.catalog import (
     QUOTE_ASSET_PRIORITY,
     normalize_symbol_query,
 )
-from pycriptocoin_bot.bot.ux import HELP_TEXT, send_main_menu
+from pycriptocoin_bot.bot.ux import (
+    HELP_TEXT,
+    build_alerts_screen,
+    send_main_menu,
+)
 
 from pycriptocoin_bot.market.prices import (
     BinanceAPIError,
@@ -1169,7 +1173,7 @@ async def alertas(
     update: Update,
     context: ContextTypes.DEFAULT_TYPE,
 ) -> None:
-    """Lista todos os alertas de preço do usuário."""
+    """Lista os alertas e apresenta botões para gerenciá-los."""
 
     if update.effective_message is None:
         return
@@ -1181,64 +1185,16 @@ async def alertas(
         return
 
     settings = context.application.bot_data["settings"]
-
-    alerts = list_price_alerts(
+    text, keyboard = build_alerts_screen(
         settings.database_path,
         update.effective_user.id,
         update.effective_chat.id,
     )
 
-    if not alerts:
-        await update.effective_message.reply_text(
-            "Você ainda não possui alertas cadastrados.\n\n"
-            "Exemplo: /alerta bitcoin abaixo 50000"
-        )
-        return
-
-    try:
-        catalog_symbols = await get_symbol_catalog(context).get_symbols()
-        quote_assets = {
-            item.symbol: item.quote_asset
-            for item in catalog_symbols
-        }
-    except BinanceAPIError:
-        logger.warning(
-            "Não foi possível atualizar a moeda de cotação dos alertas."
-        )
-        quote_assets = {}
-
-    lines = [
-        "🔔 SEUS ALERTAS DE PREÇO",
-        "",
-    ]
-
-    for price_alert in alerts:
-        quote_asset = quote_assets.get(
-            price_alert.symbol,
-            "cotação indisponível",
-        )
-
-        condition = (
-            "acima de" if price_alert.direction == "above"
-            else "abaixo de"
-        )
-
-        status = (
-            "🟢 ATIVO" if price_alert.active
-            else "⚪ DISPARADO / INATIVO"
-        )
-
-        lines.extend([
-            f"🆔 Alerta #{price_alert.id}",
-            f"🪙 {price_alert.asset_name} ({price_alert.symbol})",
-            f"🎯 {condition} "
-            f"{format_number(price_alert.target_price)} {quote_asset}",
-            f"📌 Status: {status}",
-            "",
-        ])
-
     await update.effective_message.reply_text(
-        "\n".join(lines)
+        text,
+        parse_mode=ParseMode.HTML,
+        reply_markup=keyboard,
     )
 
 

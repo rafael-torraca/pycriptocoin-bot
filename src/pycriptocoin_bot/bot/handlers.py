@@ -36,6 +36,10 @@ from pycriptocoin_bot.market.catalog import (
     QUOTE_ASSET_PRIORITY,
     normalize_symbol_query,
 )
+from pycriptocoin_bot.bot.presentation import (
+    classification_emoji,
+    split_telegram_message,
+)
 from pycriptocoin_bot.bot.ux import (
     HELP_TEXT,
     build_alerts_screen,
@@ -190,114 +194,6 @@ def format_ema_cross(
         cross,
         "Nenhum cruzamento recente",
     )
-
-
-def classification_emoji(
-    code: str,
-) -> str:
-    """Retorna o emoji correspondente à classificação."""
-
-    emojis = {
-        "strong_bullish": "🟢",
-        "bullish": "🟢",
-        "early_recovery": "🔵",
-        "sideways": "⚪",
-        "correction": "🟠",
-        "bearish": "🔴",
-        "strong_bearish": "🔴",
-        "insufficient_data": "⚪",
-    }
-
-    return emojis.get(code, "⚪")
-
-
-# ============================================================
-# DIVISÃO DE MENSAGENS DO TELEGRAM
-# ============================================================
-
-def split_telegram_message(
-    message: str,
-    max_length: int = 4000,
-) -> list[str]:
-    """
-    Divide uma mensagem respeitando o limite definido.
-
-    Preserva a ordem das linhas e evita dividir palavras
-    sempre que possível.
-    """
-
-    chunks = []
-    current_chunk = ""
-
-    for line in message.splitlines():
-
-        pieces = [line]
-
-        # Trata linhas excepcionalmente longas.
-        if len(line) > max_length:
-
-            pieces = []
-            current_piece = ""
-
-            for word in line.split():
-
-                if len(word) > max_length:
-
-                    if current_piece:
-                        pieces.append(current_piece)
-                        current_piece = ""
-
-                    for position in range(
-                        0,
-                        len(word),
-                        max_length,
-                    ):
-                        pieces.append(
-                            word[position:position + max_length]
-                        )
-
-                else:
-
-                    candidate = (
-                        f"{current_piece} {word}"
-                        if current_piece
-                        else word
-                    )
-
-                    if len(candidate) > max_length:
-                        if current_piece:
-                            pieces.append(current_piece)
-
-                        current_piece = word
-
-                    else:
-                        current_piece = candidate
-
-            if current_piece:
-                pieces.append(current_piece)
-
-        for piece in pieces:
-
-            candidate = (
-                f"{current_chunk}\n{piece}"
-                if current_chunk
-                else piece
-            )
-
-            if len(candidate) > max_length:
-
-                if current_chunk:
-                    chunks.append(current_chunk)
-
-                current_chunk = piece
-
-            else:
-                current_chunk = candidate
-
-    if current_chunk:
-        chunks.append(current_chunk)
-
-    return chunks
 
 
 # ============================================================

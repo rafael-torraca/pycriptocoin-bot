@@ -6,23 +6,6 @@ import httpx
 from pycriptocoin_bot.market.http import request_json
 
 
-SUPPORTED_ASSETS = {
-    "bitcoin": "BTCUSDT",
-    "btc": "BTCUSDT",
-    "ethereum": "ETHUSDT",
-    "eth": "ETHUSDT",
-    "solana": "SOLUSDT",
-    "sol": "SOLUSDT",
-    "binancecoin": "BNBUSDT",
-    "bnb": "BNBUSDT",
-    "cardano": "ADAUSDT",
-    "ada": "ADAUSDT",
-    "ripple": "XRPUSDT",
-    "xrp": "XRPUSDT",
-    "dogecoin": "DOGEUSDT",
-    "doge": "DOGEUSDT",
-}
-
 ASSET_NAMES = {
     "BTCUSDT": "Bitcoin",
     "ETHUSDT": "Ethereum",
@@ -32,6 +15,23 @@ ASSET_NAMES = {
     "XRPUSDT": "XRP",
     "DOGEUSDT": "Dogecoin",
 }
+
+ASSET_NAMES_BY_CODE = {
+    "BTC": "Bitcoin",
+    "ETH": "Ethereum",
+    "SOL": "Solana",
+    "BNB": "BNB",
+    "ADA": "Cardano",
+    "XRP": "XRP",
+    "DOGE": "Dogecoin",
+}
+
+
+def get_asset_name(base_asset: str) -> str:
+    """Retorna o nome conhecido ou o ticker do ativo-base."""
+
+    normalized = base_asset.strip().upper()
+    return ASSET_NAMES_BY_CODE.get(normalized, normalized)
 
 
 class BinanceAPIError(Exception):
@@ -47,12 +47,6 @@ class Ticker24h:
     high_price: Decimal
     low_price: Decimal
     quote_volume: Decimal
-
-
-def resolve_symbol(asset_name: str) -> str | None:
-    """Converte nome ou sigla em um par da Binance."""
-
-    return SUPPORTED_ASSETS.get(asset_name.strip().lower())
 
 
 def format_number(value: Decimal) -> str:

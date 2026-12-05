@@ -1,13 +1,15 @@
 # PyCriptoCoinBot
 
-Bot de monitoramento e análise técnica de criptomoedas pelo Telegram, desenvolvido em Python. Consulta dados públicos do mercado Spot da Binance, acompanha ativos cadastrados, gera relatórios multitemporais e envia alertas personalizados de preço e mudanças confirmadas na classificação do mercado.
+Bot de monitoramento e análise técnica de criptomoedas pelo Telegram, desenvolvido em Python. Consulta o catálogo dinâmico de pares Spot ativos da Binance, acompanha ativos cadastrados, gera relatórios multitemporais e envia alertas personalizados de preço e mudanças confirmadas na classificação do mercado.
 
 > **Aviso:** o PyCriptoCoinBot é uma ferramenta informativa e educacional. Indicadores e classificações não garantem resultados futuros e não constituem recomendação de compra ou venda. A metodologia ainda precisa ser avaliada por backtesting histórico.
 
 ## Funcionalidades
 
 - Consulta de preço e estatísticas de 24 horas.
-- Cadastro de criptomoedas para monitoramento.
+- Catálogo dinâmico com pares Spot ativos da Binance, atualizado em cache por uma hora.
+- Pesquisa por ticker, nome conhecido ou símbolo completo do par.
+- Cadastro de pares de negociação para monitoramento.
 - Relatórios técnicos com seis timeframes.
 - Interpretação geral de indicadores por ativo.
 - Classificação de mercado em sete estados.
@@ -21,18 +23,20 @@ Bot de monitoramento e análise técnica de criptomoedas pelo Telegram, desenvol
 |---|---|
 | `/start` | Apresenta o bot. |
 | `/ajuda` | Exibe os comandos disponíveis. |
-| `/preco bitcoin` | Consulta preço e estatísticas de 24 horas. |
-| `/cadastrar bitcoin` | Cadastra o ativo e gera relatório técnico. |
-| `/listar` | Lista os ativos monitorados. |
-| `/remover bitcoin` | Remove um ativo do monitoramento. |
+| `/buscar link` | Pesquisa os pares Spot disponíveis para o ativo LINK. |
+| `/preco BTCUSDT` | Consulta preço e estatísticas do par BTC/USDT. |
+| `/preco bitcoin` | Consulta o par preferencial do Bitcoin. |
+| `/cadastrar LTCUSDT` | Cadastra Litecoin cotada em USDT e gera relatório técnico. |
+| `/listar` | Lista os pares monitorados. |
+| `/remover LTCUSDT` | Remove um par do monitoramento. |
 | `/mercado` | Resume a classificação dos ativos monitorados. |
-| `/alerta bitcoin abaixo 50000` | Cria alerta de preço abaixo de 50.000 USDT. |
-| `/alerta bitcoin acima 60000` | Cria alerta de preço acima de 60.000 USDT. |
+| `/alerta BTCUSDT abaixo 50000` | Cria alerta abaixo de 50.000 USDT. |
+| `/alerta ETHBTC acima 0.05` | Cria alerta acima de 0,05 BTC. |
 | `/alertas` | Lista os alertas de preço. |
 | `/remover_alerta 1` | Remove o alerta informado. |
 | `/reativar_alerta 1` | Reativa um alerta disparado. |
 
-Os exemplos usam Bitcoin; outros ativos dependem do catálogo suportado pelo projeto e da disponibilidade do par Spot na Binance.
+O catálogo é obtido dinamicamente de `GET /api/v3/exchangeInfo`. São aceitos somente pares com status `TRADING` e `isSpotTradingAllowed=true`. Use `/buscar TICKER` para encontrar os pares disponíveis. Ao informar somente o ticker, o bot escolhe o par preferencial (USDT, USDC e outras cotações por ordem de prioridade); informe o símbolo completo, como `ETHBTC`, para selecionar outro par. Preço, volume e metas de alertas são apresentados na moeda de cotação do par.
 
 ## Análise técnica
 
@@ -72,7 +76,7 @@ A primeira avaliação de um ativo estabelece a referência inicial. Mudanças p
 - uv
 - pytest
 
-O bot utiliza endpoints públicos da Binance e não precisa de uma chave de API da Binance para consultar preços e candles. O token do Telegram é obrigatório e deve permanecer secreto.
+O bot utiliza endpoints públicos da Binance e não precisa de uma chave de API da Binance para consultar catálogo, preços e candles. O catálogo Spot é atualizado sob demanda e mantido em cache em memória por uma hora para reduzir chamadas à API. O token do Telegram é obrigatório e deve permanecer secreto.
 
 ## Instalação no Windows (PowerShell)
 

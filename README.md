@@ -121,6 +121,8 @@ As variáveis atualmente utilizadas são:
 | `BINANCE_BASE_URL` | `https://data-api.binance.vision` | Base da API pública da Binance. |
 | `MONITOR_INTERVAL_SECONDS` | `60` | Intervalo do monitor automático. |
 | `DATABASE_PATH` | `data/crypto_alert.db` | Caminho do banco SQLite. |
+| `LOG_LEVEL` | `INFO` | Nível dos registros: DEBUG, INFO, WARNING, ERROR ou CRITICAL. |
+| `LOG_FILE_PATH` | `logs/pycriptocoin-bot.log` | Caminho do arquivo de log com rotação automática. |
 | `SMART_RSI_PERIOD` | `14` | Período usado no cálculo do RSI. |
 | `TECHNICAL_EMA_SHORT_PERIOD` | `9` | Período da EMA curta. |
 | `TECHNICAL_EMA_MEDIUM_PERIOD` | `21` | Período da EMA intermediária. |
@@ -140,7 +142,7 @@ Execute a suíte completa:
 uv run python -m pytest -v
 ```
 
-Os testes utilizam bancos SQLite temporários e mocks para não depender de chamadas reais à Binance ou do token do Telegram.
+Os testes utilizam bancos SQLite temporários e mocks para não depender de chamadas reais à Binance ou do token do Telegram. O GitHub Actions executa a suíte automaticamente em Python 3.15 para pushes nas branches principais e de preparação para produção e em pull requests.
 
 ## Estrutura do projeto
 
@@ -179,7 +181,7 @@ pycriptocoin-bot/
 
 ## Banco de dados e atualização
 
-O SQLite armazena ativos monitorados, alertas de preço, cache e estados de classificação. O projeto não deve apagar nem substituir o banco para atualizar o código. Faça backup antes de alterações estruturais.
+O SQLite armazena ativos monitorados, alertas de preço, cache e estados de classificação. O projeto não deve apagar nem substituir o banco para atualizar o código. Faça backup antes de alterações estruturais. O módulo `pycriptocoin_bot.database.backup` disponibiliza a função `backup_database(database_path, backup_path)`, que usa a API de backup do SQLite e verifica a integridade do arquivo gerado. A rotina de backup deve ser agendada no ambiente de hospedagem e os arquivos devem ser armazenados fora do diretório temporário da aplicação.
 
 A limpeza do código não executa `DROP TABLE`: tabelas antigas que já existam em bancos criados por versões anteriores permanecem no arquivo, embora deixem de ser utilizadas pelo aplicativo.
 

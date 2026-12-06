@@ -15,7 +15,7 @@ from pycriptocoin_bot.interfaces.telegram.presentation import (
     classification_emoji,
     split_telegram_message,
 )
-from pycriptocoin_bot.market.interpretation import build_asset_interpretation
+from pycriptocoin_bot.features.analysis.interpretation import build_asset_interpretation
 
 
 logger = logging.getLogger(__name__)

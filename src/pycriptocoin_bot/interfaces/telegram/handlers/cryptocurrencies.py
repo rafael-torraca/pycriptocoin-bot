@@ -385,11 +385,6 @@ async def remover(
             update.effective_user.id,
             update.effective_chat.id,
         )
-        existing_assets = list_watched_assets(
-            settings.database_path,
-            update.effective_user.id,
-            update.effective_chat.id,
-        )
         match = find_tracked_symbol_for_removal(
             context.args[0],
             existing_assets,

@@ -176,9 +176,8 @@ pycriptocoin-bot/
 │       │   └── logging_config.py
 │       ├── features/
 │       │   ├── alerts/
-│       │       ├── classification_monitor.py
-│       │       └── price_alerts.py
-│       ├── features/
+│       │   │   ├── classification_monitor.py
+│       │   │   └── price_alerts.py
 │       │   ├── analysis/
 │       │   │   ├── indicators/
 │       │   │   │   ├── rsi.py

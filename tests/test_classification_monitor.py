@@ -7,7 +7,7 @@ import pytest
 
 from telegram.error import TelegramError
 
-from pycriptocoin_bot.alerts import classification_monitor
+from pycriptocoin_bot.features.alerts import classification_monitor
 
 
 @pytest.fixture

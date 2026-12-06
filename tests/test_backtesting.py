@@ -118,9 +118,9 @@ def test_historical_payload_cache_reuses_an_unchanged_timeframe(monkeypatch):
     )
     calls = []
 
-    def fake_build_analysis_payload(candle_window, settings):
-        calls.append(candle_window[-1].close_time)
-        return {"close_time": candle_window[-1].close_time}
+    def fake_build_analysis_payload(candles, settings):
+        calls.append(candles[-1].close_time)
+        return {"close_time": candles[-1].close_time}
 
     monkeypatch.setattr(
         service,

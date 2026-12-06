@@ -136,6 +136,7 @@ def main() -> None:
         "quote": cotacao,
         "search": buscar,
         "alert_create": alerta,
+        "market": mercado,
     }
 
     handlers = (

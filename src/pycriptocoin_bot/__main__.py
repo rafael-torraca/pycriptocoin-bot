@@ -15,7 +15,7 @@ from telegram.ext import (
 
 from pycriptocoin_bot.bot.analysis_handlers import analisar
 from pycriptocoin_bot.bot.error_handlers import handle_error
-from pycriptocoin_bot.bot.handlers import (
+from pycriptocoin_bot.interfaces.telegram.handlers import (
     ajuda,
     alerta,
     alertas,
@@ -39,12 +39,12 @@ from pycriptocoin_bot.bot.ux import (
 )
 from pycriptocoin_bot.core.config import load_settings
 from pycriptocoin_bot.core.logging_config import configure_logging
-from pycriptocoin_bot.database.analysis_cache import initialize_analysis_cache
-from pycriptocoin_bot.database.classification_states import (
+from pycriptocoin_bot.infrastructure.persistence.analysis_cache import initialize_analysis_cache
+from pycriptocoin_bot.infrastructure.persistence.classification_states import (
     initialize_classification_state_table,
 )
-from pycriptocoin_bot.database.connection import initialize_database
-from pycriptocoin_bot.market.catalog import BinanceSymbolCatalog
+from pycriptocoin_bot.infrastructure.persistence.connection import initialize_database
+from pycriptocoin_bot.infrastructure.binance.catalog import BinanceSymbolCatalog
 from pycriptocoin_bot.market.monitor import monitor_loop
 
 

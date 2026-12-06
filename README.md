@@ -2,7 +2,7 @@
 
 Bot de monitoramento e análise técnica de criptomoedas pelo Telegram, desenvolvido em Python. Oferece menu interativo, comandos organizados por finalidade, consulta ao catálogo dinâmico de pares Spot ativos da Binance, acompanhamento de ativos, relatórios multitemporais e alertas personalizados de preço e mudanças confirmadas na classificação do mercado.
 
-> **Aviso:** o PyCriptoCoinBot é uma ferramenta informativa e educacional. Indicadores e classificações não garantem resultados futuros e não constituem recomendação de compra ou venda. A metodologia ainda precisa ser avaliada por backtesting histórico.
+> **Aviso:** o PyCriptoCoinBot é uma ferramenta informativa e educacional. Indicadores e classificações não garantem resultados futuros e não constituem recomendação de compra ou venda. O backtesting histórico oferece uma avaliação retrospectiva da classificação, mas não comprova desempenho futuro.
 
 ## Funcionalidades
 
@@ -19,7 +19,7 @@ Bot de monitoramento e análise técnica de criptomoedas pelo Telegram, desenvol
 - Classificação de mercado em sete estados.
 - Notificações quando uma mudança de classificação é confirmada em candles de 1 hora distintos.
 - Alertas personalizados de preço acima ou abaixo de uma meta.
-- Persistência local em SQLite e cache das análises por timeframe, com limpeza diária de entradas antigas.
+- Persistência local em SQLite e cache das análises por timeframe, com limpeza diária de entradas antigas.\n- Backtesting histórico das classificações com dados públicos da Binance Spot, métricas por horizonte e exportação CSV/JSON.
 
 ## Comandos do Telegram
 
@@ -76,6 +76,29 @@ As sete classificações possíveis são:
 
 A primeira avaliação de um ativo estabelece a referência inicial. Mudanças posteriores precisam ser observadas em dois candles de 1 hora distintos antes de gerar notificação. Dados insuficientes são tratados como indisponibilidade, não como uma classificação de mercado.
 
+## Backtesting histórico da classificação
+
+O comando `pycriptocoin-backtest` avalia como as classificações do motor se comportaram diante dos retornos observados depois de cada sinal. A primeira implementação é um diagnóstico preditivo: não cria ordens, não simula carteira e não calcula lucro ou prejuízo de uma estratégia.
+
+Execute no PowerShell, na raiz do projeto:
+
+```powershell
+uv run pycriptocoin-backtest --symbol BTCUSDT --start 2025-01-01 --end 2025-12-31
+```
+
+As datas inicial e final são inclusivas e interpretadas em UTC. O comando consulta os candles históricos de `1d`, `4h`, `1h` e `15m`; usa cada fechamento de 1 hora como instante de avaliação; e calcula os indicadores somente com candles cujo fechamento já ocorreu naquele instante. O histórico anterior ao período solicitado é baixado como aquecimento dos indicadores, respeitando `TECHNICAL_CANDLE_LIMIT`.
+
+Para cada classificação válida, o relatório mede a variação entre o fechamento de 1 hora do sinal e os fechamentos exatamente 1, 4 e 24 horas depois. Os resultados incluem média, mediana, proporção de retornos positivos e negativos e taxa de acerto direcional.
+
+A taxa de acerto direcional considera somente as classes claramente direcionais: forte tendência de alta, tendência de alta, tendência de baixa e forte tendência de baixa. Recuperação inicial, correção e mercado lateralizado aparecem nas estatísticas por classificação, mas ficam fora dessa taxa para não atribuir a elas uma direção simplificada.
+
+Por padrão, são gerados dois arquivos em `backtests/results/`:
+
+- CSV com cada avaliação, classificação, pontuação e retornos futuros.
+- JSON com o resumo, as métricas e a metodologia utilizada.
+
+A pasta de resultados é ignorada pelo Git. O backtesting usa os endpoints públicos de dados de mercado da Binance e não exige token do Telegram nem chave de API da Binance. Ele não considera taxas, spread, slippage, latência ou preço de execução. As avaliações ocorrem a cada hora e seus horizontes se sobrepõem; portanto, as observações não são estatisticamente independentes. Use os resultados como diagnóstico da classificação, não como estimativa de rentabilidade.
+
 ## Tecnologias
 
 - Python 3.15 ou superior
@@ -87,7 +110,7 @@ A primeira avaliação de um ativo estabelece a referência inicial. Mudanças p
 - uv
 - pytest
 
-O bot utiliza endpoints públicos da Binance e não precisa de uma chave de API da Binance para consultar catálogo, preços e candles. O catálogo Spot é atualizado sob demanda e mantido em cache em memória por uma hora para reduzir chamadas à API. O token do Telegram é obrigatório e deve permanecer secreto.
+O bot utiliza endpoints públicos da Binance e não precisa de uma chave de API da Binance para consultar catálogo, preços e candles. O catálogo Spot é atualizado sob demanda e mantido em cache em memória por uma hora para reduzir chamadas à API. O token do Telegram é obrigatório para executar o bot e deve permanecer secreto. O comando de backtesting não precisa desse token.
 
 ## Instalação no Windows (PowerShell)
 
@@ -132,7 +155,7 @@ As variáveis atualmente utilizadas são:
 
 | Variável | Padrão | Finalidade |
 |---|---:|---|
-| `TELEGRAM_BOT_TOKEN` | — | Token do bot. Obrigatório. |
+| `TELEGRAM_BOT_TOKEN` | — | Token do bot. Obrigatório para executar o bot; não é necessário para o backtesting. |
 | `BINANCE_BASE_URL` | `https://data-api.binance.vision` | Base da API pública da Binance. |
 | `MONITOR_INTERVAL_SECONDS` | `60` | Intervalo do monitor automático. |
 | `DATABASE_PATH` | `data/crypto_alert.db` | Caminho do banco SQLite. |
@@ -175,6 +198,9 @@ pycriptocoin-bot/
 │       │   ├── config.py
 │       │   └── logging_config.py
 │       ├── features/
+│       │   ├── backtesting/
+│       │   │   ├── models.py
+│       │   │   └── service.py
 │       │   ├── alerts/
 │       │   │   ├── classification_monitor.py
 │       │   │   └── price_alerts.py
@@ -206,6 +232,8 @@ pycriptocoin-bot/
 │       │   └── market_monitor/
 │       │       └── service.py
 │       ├── interfaces/
+│       │   ├── cli/
+│       │   │   └── backtesting.py
 │       │   └── telegram/
 │       │       ├── handlers/
 │       │       │   ├── general.py
@@ -242,7 +270,7 @@ pycriptocoin-bot/
 
 ## Banco de dados e atualização
 
-O SQLite armazena ativos monitorados, alertas de preço, cache e estados de classificação. O monitor remove diariamente entradas de cache com mais de 24 horas; esse prazo é superior ao maior TTL usado nas análises. O projeto não deve apagar nem substituir o banco para atualizar o código. Faça backup antes de alterações estruturais. O módulo `pycriptocoin_bot.database.backup` disponibiliza a função `backup_database(database_path, backup_path)`, que usa a API de backup do SQLite e verifica a integridade do arquivo gerado.
+O SQLite armazena ativos monitorados, alertas de preço, cache e estados de classificação. O monitor remove diariamente entradas de cache com mais de 24 horas; esse prazo é superior ao maior TTL usado nas análises. O projeto não deve apagar nem substituir o banco para atualizar o código. Faça backup antes de alterações estruturais. O módulo `pycriptocoin_bot.infrastructure.persistence.backup` disponibiliza a função `backup_database(database_path, backup_path)`, que usa a API de backup do SQLite e verifica a integridade do arquivo gerado.
 
 O comando `uv run python -m pycriptocoin_bot.infrastructure.persistence.backup_cli` cria um backup com nome único, valida a integridade e remove apenas os backups antigos que seguem o padrão `crypto_alert_*.db`. A retenção padrão é de 14 dias e pode ser ajustada por `DATABASE_BACKUP_RETENTION_DAYS`. Configure `DATABASE_BACKUP_DIR` para um diretório persistente fora da área temporária da aplicação. O agendamento diário é feito pelo `systemd` quando usado o modelo de implantação incluído em `deploy/systemd/`.
 
@@ -317,7 +345,7 @@ O arquivo do banco local e seus arquivos auxiliares são ignorados pelo Git. Nã
 ## Limitações e próximos passos
 
 - A classificação é baseada em regras e indicadores, não é uma previsão garantida.
-- Os parâmetros ainda precisam de backtesting com dados históricos e prevenção de look-ahead bias.
+- O backtesting disponível mede a qualidade histórica das classificações, mas ainda não simula operações nem seus custos.\n- Os resultados históricos não garantem que as classificações mantenham o mesmo comportamento no futuro.
 - Disponibilidade, atraso e limites da API pública da Binance podem afetar consultas.
 - O bot monitora e notifica; não envia ordens nem administra carteiras.
 - O processo precisa permanecer em execução e conectado ao Telegram e à Binance.

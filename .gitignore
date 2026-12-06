@@ -190,6 +190,9 @@ logs/
 # Local SQLite backups
 /backups/
 
+# Historical backtesting exports
+/backtests/results/
+
 # Local SQLite databases and sidecar files
 /data/*.db
 /data/*.db-*

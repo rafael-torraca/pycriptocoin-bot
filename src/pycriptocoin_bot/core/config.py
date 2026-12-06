@@ -61,7 +61,7 @@ class Settings:
     )
 
 
-def load_settings() -> Settings:
+def load_settings(*, require_telegram_token: bool = True) -> Settings:
     """Carrega e valida as configurações utilizadas atualmente."""
 
     # Variáveis do ambiente do sistema têm prioridade sobre o arquivo .env.
@@ -75,9 +75,14 @@ def load_settings() -> Settings:
         "",
     ).strip()
 
-    if not telegram_token or any(char.isspace() for char in telegram_token):
+    if require_telegram_token and not telegram_token:
         raise RuntimeError(
-            "TELEGRAM_BOT_TOKEN não encontrado ou possui espaços inválidos."
+            "TELEGRAM_BOT_TOKEN não encontrado."
+        )
+
+    if any(char.isspace() for char in telegram_token):
+        raise RuntimeError(
+            "TELEGRAM_BOT_TOKEN possui espaços inválidos."
         )
 
     binance_base_url = os.getenv(

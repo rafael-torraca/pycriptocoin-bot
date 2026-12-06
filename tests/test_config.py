@@ -148,3 +148,14 @@ def test_load_settings_uses_system_environment_before_dotenv(monkeypatch):
 
     assert settings.monitor_interval_seconds == 90
     assert loaded["override"] is False
+
+def test_load_settings_can_skip_telegram_token_for_standalone_tools(
+    monkeypatch,
+):
+    monkeypatch.delenv("TELEGRAM_BOT_TOKEN")
+
+    settings = config.load_settings(
+        require_telegram_token=False,
+    )
+
+    assert settings.telegram_bot_token == ""

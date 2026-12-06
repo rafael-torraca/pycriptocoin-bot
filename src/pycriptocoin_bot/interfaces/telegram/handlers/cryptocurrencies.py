@@ -11,11 +11,6 @@ from pycriptocoin_bot.features.analysis.interpretation import (
     build_asset_interpretation,
 )
 from pycriptocoin_bot.features.analysis.service import analyze_asset
-from pycriptocoin_bot.infrastructure.binance.catalog import (
-    ASSET_ALIASES,
-    QUOTE_ASSET_PRIORITY,
-    normalize_symbol_query,
-)
 from pycriptocoin_bot.infrastructure.persistence.connection import (
     add_watched_asset,
     list_watched_assets,
@@ -385,6 +380,11 @@ async def remover(
         # cadastrado. Ainda assim, o usuário precisa conseguir removê-lo.
         # Para isso, procuramos apenas na própria lista do usuário e só
         # aceitamos um resultado inequívoco.
+        existing_assets = list_watched_assets(
+            settings.database_path,
+            update.effective_user.id,
+            update.effective_chat.id,
+        )
         match = find_tracked_symbol_for_removal(
             context.args[0],
             existing_assets,

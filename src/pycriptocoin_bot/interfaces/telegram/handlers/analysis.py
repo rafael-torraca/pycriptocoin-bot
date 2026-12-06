@@ -8,10 +8,8 @@ from telegram.constants import ParseMode
 from telegram.ext import ContextTypes
 
 from pycriptocoin_bot.interfaces.telegram.market_access import resolve_market_symbol
-from pycriptocoin_bot.interfaces.telegram.reports import (
-    analyze_asset,
-    build_technical_report,
-)
+from pycriptocoin_bot.features.analysis.service import analyze_asset
+from pycriptocoin_bot.interfaces.telegram.reports import build_technical_report
 from pycriptocoin_bot.infrastructure.binance.prices import BinanceAPIError
 from pycriptocoin_bot.interfaces.telegram.presentation import (
     classification_emoji,

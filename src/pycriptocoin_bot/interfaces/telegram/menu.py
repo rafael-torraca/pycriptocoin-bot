@@ -198,8 +198,6 @@ async def build_alerts_screen(
     )
 
     try:
-        from pycriptocoin_bot.interfaces.telegram.market_access import get_symbol_catalog
-
         catalog_symbols = await get_symbol_catalog(context).get_symbols()
         quote_assets = {
             item.symbol: item.quote_asset

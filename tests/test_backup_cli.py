@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from pycriptocoin_bot.database.backup_cli import (
+from pycriptocoin_bot.infrastructure.persistence.backup_cli import (
     remove_expired_backups,
     run_backup,
 )

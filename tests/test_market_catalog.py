@@ -3,8 +3,8 @@ import asyncio
 import httpx
 import pytest
 
-from pycriptocoin_bot.market.catalog import BinanceSymbolCatalog
-from pycriptocoin_bot.market.prices import BinanceAPIError
+from pycriptocoin_bot.infrastructure.binance.catalog import BinanceSymbolCatalog
+from pycriptocoin_bot.infrastructure.binance.prices import BinanceAPIError
 
 
 def run(coroutine):
@@ -200,7 +200,7 @@ def test_catalog_uses_cache_until_refresh_interval_expires(monkeypatch):
     )
 
     monkeypatch.setattr(
-        "pycriptocoin_bot.market.catalog.time.monotonic",
+        "pycriptocoin_bot.infrastructure.binance.catalog.time.monotonic",
         lambda: clock[0],
     )
 

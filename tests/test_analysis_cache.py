@@ -1,12 +1,12 @@
 
-from pycriptocoin_bot.database.analysis_cache import (
+from pycriptocoin_bot.infrastructure.persistence.analysis_cache import (
     clear_expired_analysis_cache,
     get_cached_analysis,
     initialize_analysis_cache,
     save_cached_analysis,
 )
 
-from pycriptocoin_bot.database.connection import (
+from pycriptocoin_bot.infrastructure.persistence.connection import (
     initialize_database,
 )
 

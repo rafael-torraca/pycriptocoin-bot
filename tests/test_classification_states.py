@@ -1,7 +1,7 @@
 
 import pytest
 
-from pycriptocoin_bot.database.classification_states import (
+from pycriptocoin_bot.infrastructure.persistence.classification_states import (
     get_classification_state,
     initialize_classification_state_table,
     register_classification_evaluation,

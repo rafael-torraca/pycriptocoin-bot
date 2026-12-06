@@ -192,14 +192,12 @@ def test_alerts_screen_provides_reactivate_and_remove_buttons(monkeypatch):
         ],
     )
 
-    from pycriptocoin_bot.bot import market_access
-
     class FakeCatalog:
         async def get_symbols(self):
             return [SimpleNamespace(symbol="BTCUSDT", quote_asset="USDT")]
 
     monkeypatch.setattr(
-        market_access,
+        ux,
         "get_symbol_catalog",
         lambda context: FakeCatalog(),
     )

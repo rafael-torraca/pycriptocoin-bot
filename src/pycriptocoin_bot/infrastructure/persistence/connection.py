@@ -5,7 +5,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Iterator
 
-from pycriptocoin_bot.database.models import (
+from pycriptocoin_bot.infrastructure.persistence.models import (
     PriceAlert,
     WatchedAsset,
 )

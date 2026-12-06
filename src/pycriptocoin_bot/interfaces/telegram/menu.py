@@ -13,14 +13,15 @@ from telegram import (
 )
 from telegram.ext import ContextTypes
 
-from pycriptocoin_bot.database.connection import (
+from pycriptocoin_bot.infrastructure.persistence.connection import (
     list_price_alerts,
     list_watched_assets,
     reactivate_price_alert,
     remove_price_alert,
     remove_watched_asset,
 )
-from pycriptocoin_bot.market.prices import format_number
+from pycriptocoin_bot.infrastructure.binance.prices import format_number
+from pycriptocoin_bot.interfaces.telegram.market_access import get_symbol_catalog
 
 
 logger = logging.getLogger(__name__)
@@ -197,7 +198,7 @@ async def build_alerts_screen(
     )
 
     try:
-        from pycriptocoin_bot.bot.market_access import get_symbol_catalog
+        from pycriptocoin_bot.interfaces.telegram.market_access import get_symbol_catalog
 
         catalog_symbols = await get_symbol_catalog(context).get_symbols()
         quote_assets = {
@@ -587,9 +588,16 @@ async def menu_callback(
         await query.edit_message_text(
             "📈 Preparando o resumo das classificações das suas moedas...",
         )
-        from pycriptocoin_bot.bot.market_handlers import mercado
+        menu_actions = context.application.bot_data.get("menu_actions", {})
+        market_handler = menu_actions.get("market")
+        if market_handler is None:
+            await query.edit_message_text(
+                "O resumo do mercado não está disponível no momento.",
+                reply_markup=back_to_menu_keyboard(),
+            )
+            return
 
-        await mercado(update, context)
+        await market_handler(update, context)
         return
 
     screen = screens.get(action)

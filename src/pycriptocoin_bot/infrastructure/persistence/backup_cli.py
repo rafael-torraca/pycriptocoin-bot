@@ -4,7 +4,7 @@ from pathlib import Path
 
 from pycriptocoin_bot.core.config import Settings, load_settings
 from pycriptocoin_bot.core.logging_config import configure_logging
-from pycriptocoin_bot.database.backup import backup_database
+from pycriptocoin_bot.infrastructure.persistence.backup import backup_database
 
 
 logger = logging.getLogger(__name__)

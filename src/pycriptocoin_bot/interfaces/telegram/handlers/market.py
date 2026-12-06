@@ -4,17 +4,17 @@ import logging
 from telegram import Update
 from telegram.ext import ContextTypes
 
-from pycriptocoin_bot.bot.presentation import classification_emoji
+from pycriptocoin_bot.interfaces.telegram.presentation import classification_emoji
 
-from pycriptocoin_bot.database.connection import (
+from pycriptocoin_bot.infrastructure.persistence.connection import (
     list_watched_assets,
 )
 
-from pycriptocoin_bot.market.classification import (
+from pycriptocoin_bot.features.analysis.classification import (
     classify_market,
 )
 
-from pycriptocoin_bot.market.multi_timeframe import (
+from pycriptocoin_bot.features.analysis.multi_timeframe import (
     get_multi_timeframe_analysis,
 )
 

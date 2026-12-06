@@ -7,13 +7,13 @@ from telegram import Update
 from telegram.constants import ParseMode
 from telegram.ext import ContextTypes
 
-from pycriptocoin_bot.bot.market_access import resolve_market_symbol
-from pycriptocoin_bot.bot.technical_reports import (
+from pycriptocoin_bot.interfaces.telegram.market_access import resolve_market_symbol
+from pycriptocoin_bot.interfaces.telegram.reports import (
     analyze_asset,
     build_technical_report,
 )
-from pycriptocoin_bot.market.prices import BinanceAPIError
-from pycriptocoin_bot.bot.presentation import (
+from pycriptocoin_bot.infrastructure.binance.prices import BinanceAPIError
+from pycriptocoin_bot.interfaces.telegram.presentation import (
     classification_emoji,
     split_telegram_message,
 )

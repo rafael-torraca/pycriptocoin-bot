@@ -1,15 +1,6 @@
-"""Serviços compartilhados para análise e formatação dos relatórios técnicos."""
+"""Formatação e apresentação dos relatórios técnicos no Telegram."""
 
 from decimal import Decimal, InvalidOperation
-from typing import Any
-
-from pycriptocoin_bot.core.config import Settings
-from pycriptocoin_bot.market.classification import (
-    MarketClassification,
-    classify_market,
-)
-from pycriptocoin_bot.market.multi_timeframe import get_multi_timeframe_analysis
-
 
 def format_technical_value(
     value,
@@ -301,22 +292,3 @@ def build_technical_report(
         )
 
     return "\n\n".join(sections)
-
-
-# ============================================================
-# CONSULTA DE PREÇOS
-# ============================================================
-
-
-async def analyze_asset(
-    symbol: str,
-    settings: Settings,
-) -> tuple[dict[str, Any], MarketClassification]:
-    """Obtém as análises dos seis períodos e classifica o mercado."""
-
-    analyses = await get_multi_timeframe_analysis(
-        symbol=symbol,
-        settings=settings,
-    )
-    classification = classify_market(analyses)
-    return analyses, classification

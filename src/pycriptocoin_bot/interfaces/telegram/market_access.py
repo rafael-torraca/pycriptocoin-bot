@@ -2,7 +2,7 @@
 
 from telegram.ext import ContextTypes
 
-from pycriptocoin_bot.market.catalog import (
+from pycriptocoin_bot.infrastructure.binance.catalog import (
     BinanceSymbolCatalog,
     SpotSymbol,
 )

@@ -53,15 +53,3 @@ class MarketClassificationState:
     last_evaluated_close_time: int
     updated_at: float
 
-
-@dataclass(frozen=True)
-class MarketCandle:
-    """Representa um candle recebido da API de mercado."""
-
-    open_time: int
-    close_time: int
-    open_price: Decimal
-    high_price: Decimal
-    low_price: Decimal
-    close_price: Decimal
-    quote_volume: Decimal

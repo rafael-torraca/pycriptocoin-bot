@@ -3,9 +3,9 @@ from decimal import Decimal, InvalidOperation
 
 import httpx
 
-from pycriptocoin_bot.database.models import MarketCandle
-from pycriptocoin_bot.market.http import request_json
-from pycriptocoin_bot.market.prices import BinanceAPIError
+from pycriptocoin_bot.features.analysis.models import MarketCandle
+from pycriptocoin_bot.infrastructure.binance.http import request_json
+from pycriptocoin_bot.infrastructure.binance.prices import BinanceAPIError
 
 
 async def get_closed_candles(

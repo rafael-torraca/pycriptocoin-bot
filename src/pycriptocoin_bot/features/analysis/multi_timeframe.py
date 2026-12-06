@@ -8,14 +8,14 @@ from typing import Any
 
 from pycriptocoin_bot.core.config import Settings
 
-from pycriptocoin_bot.database.analysis_cache import (
+from pycriptocoin_bot.infrastructure.persistence.analysis_cache import (
     get_cached_analysis,
     save_cached_analysis,
 )
 
-from pycriptocoin_bot.market.candles import get_closed_candles
+from pycriptocoin_bot.infrastructure.binance.candles import get_closed_candles
 
-from pycriptocoin_bot.market.indicators import (
+from pycriptocoin_bot.features.analysis.indicators.service import (
     analyze_candles,
     analyze_trend,
 )

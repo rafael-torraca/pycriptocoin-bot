@@ -3,8 +3,11 @@ from decimal import Decimal
 
 import pytest
 
-from pycriptocoin_bot.market.classification import (
+from pycriptocoin_bot.features.analysis.classification import (
     classify_market,
+)
+
+from pycriptocoin_bot.features.analysis.scoring.service import (
     calculate_timeframe_assessment,
 )
 

@@ -4,7 +4,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from pycriptocoin_bot.database.connection import database_connection
+from pycriptocoin_bot.infrastructure.persistence.connection import database_connection
 
 
 def initialize_analysis_cache(db_path: Path) -> None:

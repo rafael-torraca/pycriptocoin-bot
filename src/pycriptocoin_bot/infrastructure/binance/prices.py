@@ -3,7 +3,7 @@ from decimal import Decimal, InvalidOperation
 
 import httpx
 
-from pycriptocoin_bot.market.http import request_json
+from pycriptocoin_bot.infrastructure.binance.http import request_json
 
 
 ASSET_NAMES_BY_CODE = {

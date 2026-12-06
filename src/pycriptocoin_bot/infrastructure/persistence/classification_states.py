@@ -3,11 +3,11 @@ import time
 
 from pathlib import Path
 
-from pycriptocoin_bot.database.connection import (
+from pycriptocoin_bot.infrastructure.persistence.connection import (
     database_connection,
 )
 
-from pycriptocoin_bot.database.models import (
+from pycriptocoin_bot.infrastructure.persistence.models import (
     MarketClassificationState,
 )
 

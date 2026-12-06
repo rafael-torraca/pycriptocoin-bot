@@ -5,17 +5,17 @@ import logging
 from telegram.error import TelegramError
 from telegram.ext import Application
 
-from pycriptocoin_bot.database.classification_states import (
+from pycriptocoin_bot.infrastructure.persistence.classification_states import (
     get_classification_state,
     register_classification_evaluation,
 )
 
-from pycriptocoin_bot.market.classification import (
+from pycriptocoin_bot.features.analysis.classification import (
     CLASSIFICATION_LABELS,
     classify_market,
 )
 
-from pycriptocoin_bot.market.multi_timeframe import (
+from pycriptocoin_bot.features.analysis.multi_timeframe import (
     get_timeframe_analysis,
 )
 

@@ -5,21 +5,21 @@ import time
 
 from telegram.ext import Application
 
-from pycriptocoin_bot.alerts.classification_monitor import (
+from pycriptocoin_bot.features.alerts.classification_monitor import (
     process_classification_for_symbol,
 )
 
-from pycriptocoin_bot.alerts.price_alerts import (
+from pycriptocoin_bot.features.alerts.price_alerts import (
     check_price_alerts,
 )
 
-from pycriptocoin_bot.database.analysis_cache import clear_expired_analysis_cache
-from pycriptocoin_bot.database.connection import (
+from pycriptocoin_bot.infrastructure.persistence.analysis_cache import clear_expired_analysis_cache
+from pycriptocoin_bot.infrastructure.persistence.connection import (
     get_all_active_price_alerts,
     get_all_watched_assets,
 )
 
-from pycriptocoin_bot.market.prices import (
+from pycriptocoin_bot.infrastructure.binance.prices import (
     BinanceAPIError,
     get_current_price,
 )

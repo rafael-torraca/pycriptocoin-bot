@@ -6,8 +6,8 @@ from typing import Any
 
 import httpx
 
-from pycriptocoin_bot.market.http import request_json
-from pycriptocoin_bot.market.prices import BinanceAPIError, get_asset_name
+from pycriptocoin_bot.infrastructure.binance.http import request_json
+from pycriptocoin_bot.infrastructure.binance.prices import BinanceAPIError, get_asset_name
 
 
 logger = logging.getLogger(__name__)

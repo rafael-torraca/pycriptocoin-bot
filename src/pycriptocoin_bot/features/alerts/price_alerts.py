@@ -6,11 +6,11 @@ from decimal import Decimal
 from telegram.error import TelegramError
 from telegram.ext import Application
 
-from pycriptocoin_bot.database.connection import (
+from pycriptocoin_bot.infrastructure.persistence.connection import (
     get_all_active_price_alerts,
     mark_price_alert_triggered,
 )
-from pycriptocoin_bot.market.prices import format_number
+from pycriptocoin_bot.infrastructure.binance.prices import format_number
 
 
 logger = logging.getLogger(__name__)

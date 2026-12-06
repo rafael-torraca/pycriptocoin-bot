@@ -5,7 +5,7 @@ from email.utils import format_datetime
 import httpx
 import pytest
 
-from pycriptocoin_bot.market import http as market_http
+from pycriptocoin_bot.infrastructure.binance import http as market_http
 from pycriptocoin_bot.infrastructure.binance.http import (
     BinanceCooldownError,
     request_json,

@@ -1,44 +1,68 @@
 import importlib
 
 
-def test_bot_handlers_module_imports_successfully():
-    handlers = importlib.import_module(
-        "pycriptocoin_bot.bot.handlers"
+def test_telegram_handlers_are_split_by_feature():
+    general = importlib.import_module(
+        "pycriptocoin_bot.interfaces.telegram.handlers.general"
+    )
+    cryptocurrencies = importlib.import_module(
+        "pycriptocoin_bot.interfaces.telegram.handlers.cryptocurrencies"
+    )
+    quotes = importlib.import_module(
+        "pycriptocoin_bot.interfaces.telegram.handlers.quotes"
+    )
+    alerts = importlib.import_module(
+        "pycriptocoin_bot.interfaces.telegram.handlers.alerts"
+    )
+    analysis = importlib.import_module(
+        "pycriptocoin_bot.interfaces.telegram.handlers.analysis"
+    )
+    market = importlib.import_module(
+        "pycriptocoin_bot.interfaces.telegram.handlers.market"
+    )
+    errors = importlib.import_module(
+        "pycriptocoin_bot.interfaces.telegram.handlers.errors"
     )
 
-    assert callable(handlers.cotacao)
-    assert callable(handlers.adicionar)
-    assert callable(handlers.ativos)
-    assert callable(handlers.buscar)
+    assert callable(general.start)
+    assert callable(general.ajuda)
+    assert callable(cryptocurrencies.buscar)
+    assert callable(cryptocurrencies.adicionar)
+    assert callable(cryptocurrencies.ativos)
+    assert callable(cryptocurrencies.remover)
+    assert callable(quotes.cotacao)
+    assert callable(alerts.alerta)
+    assert callable(alerts.alertas)
+    assert callable(alerts.remover_alerta)
+    assert callable(alerts.reativar_alerta)
+    assert callable(analysis.analisar)
+    assert callable(market.mercado)
+    assert callable(errors.handle_error)
 
-    market_access = importlib.import_module(
-        "pycriptocoin_bot.bot.market_access"
+
+def test_analysis_indicators_are_separated_by_formula():
+    rsi = importlib.import_module(
+        "pycriptocoin_bot.features.analysis.indicators.rsi"
     )
-    technical_reports = importlib.import_module(
-        "pycriptocoin_bot.bot.technical_reports"
+    ema = importlib.import_module(
+        "pycriptocoin_bot.features.analysis.indicators.ema"
     )
-    presentation = importlib.import_module(
-        "pycriptocoin_bot.bot.presentation"
+    macd = importlib.import_module(
+        "pycriptocoin_bot.features.analysis.indicators.macd"
+    )
+    volume = importlib.import_module(
+        "pycriptocoin_bot.features.analysis.indicators.volume"
+    )
+    price_change = importlib.import_module(
+        "pycriptocoin_bot.features.analysis.indicators.price_change"
     )
 
-    assert callable(market_access.get_symbol_catalog)
-    assert callable(market_access.resolve_market_symbol)
-    assert callable(technical_reports.analyze_asset)
-    assert callable(technical_reports.build_technical_report)
-    assert callable(presentation.classification_emoji)
-    assert callable(presentation.split_telegram_message)
-
-    analysis_handlers = importlib.import_module(
-        "pycriptocoin_bot.bot.analysis_handlers"
-    )
-    ux = importlib.import_module("pycriptocoin_bot.bot.ux")
-
-    assert callable(analysis_handlers.analisar)
-    assert callable(ux.menu)
-    assert callable(ux.menu_callback)
-    assert callable(ux.configuracoes)
-    assert callable(ux.cancelar)
-    assert callable(ux.handle_menu_text)
+    assert callable(rsi.calculate_rsi)
+    assert callable(ema.calculate_ema)
+    assert callable(ema.detect_ema_cross)
+    assert callable(macd.calculate_macd)
+    assert callable(volume.calculate_volume_ratio)
+    assert callable(price_change.calculate_change_percent)
 
 
 def test_application_entrypoint_imports_successfully():

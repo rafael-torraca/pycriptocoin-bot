@@ -1,6 +1,6 @@
 import pytest
 
-from pycriptocoin_bot.market.prices import (
+from pycriptocoin_bot.infrastructure.binance.prices import (
     format_number,
     get_asset_name,
 )
@@ -51,7 +51,7 @@ def test_get_ticker_24h_rejects_non_finite_market_data(monkeypatch):
     import asyncio
     from unittest.mock import AsyncMock
 
-    import pycriptocoin_bot.market.prices as prices
+    import pycriptocoin_bot.infrastructure.binance.prices as prices
 
     monkeypatch.setattr(
         prices,

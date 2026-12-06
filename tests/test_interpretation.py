@@ -1,6 +1,6 @@
 import pytest
 
-from pycriptocoin_bot.market.interpretation import (
+from pycriptocoin_bot.features.analysis.interpretation import (
     build_asset_interpretation,
     to_decimal,
 )

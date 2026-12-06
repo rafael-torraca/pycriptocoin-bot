@@ -1,10 +1,10 @@
 
 from decimal import Decimal
 
-from pycriptocoin_bot.alerts.price_alerts import (
+from pycriptocoin_bot.features.alerts.price_alerts import (
     is_price_alert_triggered,
 )
-from pycriptocoin_bot.database.connection import (
+from pycriptocoin_bot.infrastructure.persistence.connection import (
     add_price_alert,
     get_all_active_price_alerts,
     initialize_database,
@@ -197,7 +197,7 @@ def test_price_alert_is_sent_only_once(tmp_path):
     from types import SimpleNamespace
     from unittest.mock import AsyncMock
 
-    from pycriptocoin_bot.alerts.price_alerts import (
+    from pycriptocoin_bot.features.alerts.price_alerts import (
         check_price_alerts,
     )
 
@@ -265,7 +265,7 @@ def test_price_alert_uses_quote_asset_from_dynamic_catalog(tmp_path):
     from types import SimpleNamespace
     from unittest.mock import AsyncMock
 
-    from pycriptocoin_bot.alerts.price_alerts import check_price_alerts
+    from pycriptocoin_bot.features.alerts.price_alerts import check_price_alerts
 
     database_path = tmp_path / "dynamic-alerts.db"
     initialize_database(database_path)

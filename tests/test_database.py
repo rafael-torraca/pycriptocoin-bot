@@ -2,8 +2,8 @@ import sqlite3
 
 import pytest
 
-from pycriptocoin_bot.database.backup import backup_database
-from pycriptocoin_bot.database.connection import (
+from pycriptocoin_bot.infrastructure.persistence.backup import backup_database
+from pycriptocoin_bot.infrastructure.persistence.connection import (
     add_watched_asset,
     initialize_database,
     list_watched_assets,

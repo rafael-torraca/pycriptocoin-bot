@@ -1,9 +1,9 @@
 
 from decimal import Decimal
 
-from pycriptocoin_bot.database.models import MarketCandle
+from pycriptocoin_bot.features.analysis.models import MarketCandle
 
-from pycriptocoin_bot.market.indicators import (
+from pycriptocoin_bot.features.analysis.indicators import (
     analyze_trend,
     calculate_change_percent,
     calculate_ema,

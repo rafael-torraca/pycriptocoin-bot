@@ -2,9 +2,9 @@ import asyncio
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
-from pycriptocoin_bot.bot import analysis_handlers
-from pycriptocoin_bot.bot import ux
-from pycriptocoin_bot.bot.ux import (
+from pycriptocoin_bot.interfaces.telegram.handlers import analysis as analysis_handlers
+from pycriptocoin_bot.interfaces.telegram import menu as ux
+from pycriptocoin_bot.interfaces.telegram.menu import (
     BOT_COMMANDS,
     HELP_TEXT,
     main_menu_keyboard,
@@ -192,14 +192,12 @@ def test_alerts_screen_provides_reactivate_and_remove_buttons(monkeypatch):
         ],
     )
 
-    from pycriptocoin_bot.bot import market_access
-
     class FakeCatalog:
         async def get_symbols(self):
             return [SimpleNamespace(symbol="BTCUSDT", quote_asset="USDT")]
 
     monkeypatch.setattr(
-        market_access,
+        ux,
         "get_symbol_catalog",
         lambda context: FakeCatalog(),
     )

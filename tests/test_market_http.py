@@ -5,8 +5,8 @@ from email.utils import format_datetime
 import httpx
 import pytest
 
-from pycriptocoin_bot.market import http as market_http
-from pycriptocoin_bot.market.http import (
+from pycriptocoin_bot.infrastructure.binance import http as market_http
+from pycriptocoin_bot.infrastructure.binance.http import (
     BinanceCooldownError,
     request_json,
 )
@@ -46,7 +46,7 @@ def test_request_json_retries_temporary_server_error(monkeypatch):
         delays.append(delay)
 
     monkeypatch.setattr(
-        "pycriptocoin_bot.market.http.asyncio.sleep",
+        "pycriptocoin_bot.infrastructure.binance.http.asyncio.sleep",
         fake_sleep,
     )
 
@@ -79,7 +79,7 @@ def test_request_json_does_not_retry_permanent_client_error(monkeypatch):
         pytest.fail("Não deveria repetir erro HTTP permanente.")
 
     monkeypatch.setattr(
-        "pycriptocoin_bot.market.http.asyncio.sleep",
+        "pycriptocoin_bot.infrastructure.binance.http.asyncio.sleep",
         fake_sleep,
     )
 
@@ -111,7 +111,7 @@ def test_request_json_retries_network_error(monkeypatch):
         delays.append(delay)
 
     monkeypatch.setattr(
-        "pycriptocoin_bot.market.http.asyncio.sleep",
+        "pycriptocoin_bot.infrastructure.binance.http.asyncio.sleep",
         fake_sleep,
     )
 
@@ -216,7 +216,7 @@ def test_parse_retry_after_accepts_http_date():
 def test_cooldown_expires_and_allows_new_request(monkeypatch):
     now = 100.0
     monkeypatch.setattr(
-        "pycriptocoin_bot.market.http.time.monotonic",
+        "pycriptocoin_bot.infrastructure.binance.http.time.monotonic",
         lambda: now,
     )
     market_http._activate_host_cooldown(

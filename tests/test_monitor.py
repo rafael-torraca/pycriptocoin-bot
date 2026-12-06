@@ -6,7 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
-import pycriptocoin_bot.market.monitor as monitor
+import pycriptocoin_bot.features.market_monitor.service as monitor
 
 
 def make_watched_asset(

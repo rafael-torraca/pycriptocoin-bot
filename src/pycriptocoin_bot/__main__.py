@@ -13,23 +13,24 @@ from telegram.ext import (
     filters,
 )
 
-from pycriptocoin_bot.bot.analysis_handlers import analisar
-from pycriptocoin_bot.bot.error_handlers import handle_error
-from pycriptocoin_bot.bot.handlers import (
-    ajuda,
+from pycriptocoin_bot.interfaces.telegram.handlers.alerts import (
     alerta,
     alertas,
-    adicionar,
-    buscar,
-    ativos,
-    cotacao,
     reativar_alerta,
-    remover,
     remover_alerta,
-    start,
 )
-from pycriptocoin_bot.bot.market_handlers import mercado
-from pycriptocoin_bot.bot.ux import (
+from pycriptocoin_bot.interfaces.telegram.handlers.analysis import analisar
+from pycriptocoin_bot.interfaces.telegram.handlers.cryptocurrencies import (
+    adicionar,
+    ativos,
+    buscar,
+    remover,
+)
+from pycriptocoin_bot.interfaces.telegram.handlers.errors import handle_error
+from pycriptocoin_bot.interfaces.telegram.handlers.general import ajuda, start
+from pycriptocoin_bot.interfaces.telegram.handlers.market import mercado
+from pycriptocoin_bot.interfaces.telegram.handlers.quotes import cotacao
+from pycriptocoin_bot.interfaces.telegram.menu import (
     BOT_COMMANDS,
     cancelar,
     configuracoes,
@@ -39,13 +40,15 @@ from pycriptocoin_bot.bot.ux import (
 )
 from pycriptocoin_bot.core.config import load_settings
 from pycriptocoin_bot.core.logging_config import configure_logging
-from pycriptocoin_bot.database.analysis_cache import initialize_analysis_cache
-from pycriptocoin_bot.database.classification_states import (
+from pycriptocoin_bot.infrastructure.persistence.analysis_cache import (
+    initialize_analysis_cache,
+)
+from pycriptocoin_bot.infrastructure.persistence.classification_states import (
     initialize_classification_state_table,
 )
-from pycriptocoin_bot.database.connection import initialize_database
-from pycriptocoin_bot.market.catalog import BinanceSymbolCatalog
-from pycriptocoin_bot.market.monitor import monitor_loop
+from pycriptocoin_bot.infrastructure.persistence.connection import initialize_database
+from pycriptocoin_bot.infrastructure.binance.catalog import BinanceSymbolCatalog
+from pycriptocoin_bot.features.market_monitor.service import monitor_loop
 
 
 logger = logging.getLogger(__name__)
@@ -133,6 +136,7 @@ def main() -> None:
         "quote": cotacao,
         "search": buscar,
         "alert_create": alerta,
+        "market": mercado,
     }
 
     handlers = (

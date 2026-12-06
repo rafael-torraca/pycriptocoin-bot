@@ -5,17 +5,17 @@ from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
-import pycriptocoin_bot.market.multi_timeframe as multi_timeframe
+import pycriptocoin_bot.features.analysis.multi_timeframe as multi_timeframe
 
-from pycriptocoin_bot.database.analysis_cache import (
+from pycriptocoin_bot.infrastructure.persistence.analysis_cache import (
     initialize_analysis_cache,
 )
 
-from pycriptocoin_bot.database.connection import (
+from pycriptocoin_bot.infrastructure.persistence.connection import (
     initialize_database,
 )
 
-from pycriptocoin_bot.database.models import MarketCandle
+from pycriptocoin_bot.features.analysis.models import MarketCandle
 
 
 def create_settings(tmp_path):

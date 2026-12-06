@@ -134,6 +134,40 @@ def main_menu_keyboard() -> InlineKeyboardMarkup:
     )
 
 
+PENDING_MENU_ACTIONS_KEY = "pending_menu_actions"
+
+
+def set_pending_menu_action(
+    context: ContextTypes.DEFAULT_TYPE,
+    user_id: int,
+    action: str,
+) -> None:
+    """Registra a ação pendente por usuário dentro do chat atual."""
+
+    pending_actions = context.chat_data.setdefault(
+        PENDING_MENU_ACTIONS_KEY,
+        {},
+    )
+    pending_actions[user_id] = action
+
+
+def pop_pending_menu_action(
+    context: ContextTypes.DEFAULT_TYPE,
+    user_id: int,
+) -> str | None:
+    """Consome a ação pendente do usuário no chat atual."""
+
+    pending_actions = context.chat_data.get(PENDING_MENU_ACTIONS_KEY)
+    if not isinstance(pending_actions, dict):
+        return None
+
+    action = pending_actions.pop(user_id, None)
+    if not pending_actions:
+        context.chat_data.pop(PENDING_MENU_ACTIONS_KEY, None)
+
+    return action
+
+
 def back_to_menu_keyboard() -> InlineKeyboardMarkup:
     """Cria um botão para retornar ao menu principal."""
 
@@ -163,7 +197,7 @@ async def build_alerts_screen(
     )
 
     try:
-        from pycriptocoin_bot.bot.handlers import get_symbol_catalog
+        from pycriptocoin_bot.bot.market_access import get_symbol_catalog
 
         catalog_symbols = await get_symbol_catalog(context).get_symbols()
         quote_assets = {
@@ -312,7 +346,8 @@ async def menu(
 ) -> None:
     """Abre o menu principal e encerra uma entrada pendente."""
 
-    context.user_data.pop("pending_menu_action", None)
+    if update.effective_user is not None:
+        pop_pending_menu_action(context, update.effective_user.id)
 
     if update.effective_message is None:
         return
@@ -363,7 +398,8 @@ async def menu_callback(
     action = (query.data or "").partition(":")[2]
 
     if action == "home":
-        context.user_data.pop("pending_menu_action", None)
+        if update.effective_user is not None:
+            pop_pending_menu_action(context, update.effective_user.id)
         await query.edit_message_text(
             MAIN_MENU_TEXT,
             parse_mode="HTML",
@@ -515,7 +551,9 @@ async def menu_callback(
 
     if action in prompts:
         prompt, placeholder = prompts[action]
-        context.user_data["pending_menu_action"] = action
+        if update.effective_user is None:
+            return
+        set_pending_menu_action(context, update.effective_user.id, action)
         await query.edit_message_text(
             "⌨️ Vamos fazer isso. Responda à mensagem abaixo.\n"
             "Digite <code>cancelar</code> para interromper.",
@@ -581,7 +619,13 @@ async def handle_menu_text(
     if message is None or not message.text:
         return
 
-    action = context.user_data.pop("pending_menu_action", None)
+    if update.effective_user is None:
+        return
+
+    action = pop_pending_menu_action(
+        context,
+        update.effective_user.id,
+    )
     if action is None:
         return
 
@@ -601,27 +645,19 @@ async def handle_menu_text(
         application=context.application,
     )
 
-    if action == "add":
-        from pycriptocoin_bot.bot.handlers import adicionar
+    menu_actions = context.application.bot_data.get("menu_actions", {})
+    action_handler = menu_actions.get(action)
 
-        await adicionar(update, command_context)
-    elif action == "analyze":
-        from pycriptocoin_bot.bot.analysis_handlers import analisar
+    if action_handler is None:
+        await message.reply_text(
+            "Esta ação não está disponível no momento. Use /menu para continuar."
+        )
+        return
 
-        await analisar(update, command_context)
-    elif action == "quote":
-        from pycriptocoin_bot.bot.handlers import cotacao
-
-        await cotacao(update, command_context)
-    elif action == "search":
-        from pycriptocoin_bot.bot.handlers import buscar
-
-        await buscar(update, command_context)
-    elif action == "alert_create":
-        from pycriptocoin_bot.bot.handlers import alerta
-
+    if action == "alert_create":
         command_context.args = user_input.split()
-        await alerta(update, command_context)
+
+    await action_handler(update, command_context)
 
 
 async def cancelar(
@@ -630,7 +666,8 @@ async def cancelar(
 ) -> None:
     """Cancela uma entrada solicitada pelo menu."""
 
-    context.user_data.pop("pending_menu_action", None)
+    if update.effective_user is not None:
+        pop_pending_menu_action(context, update.effective_user.id)
 
     if update.effective_message is not None:
         await update.effective_message.reply_text(

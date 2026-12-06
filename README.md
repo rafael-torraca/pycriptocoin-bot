@@ -19,7 +19,7 @@ Bot de monitoramento e análise técnica de criptomoedas pelo Telegram, desenvol
 - Classificação de mercado em sete estados.
 - Notificações quando uma mudança de classificação é confirmada em candles de 1 hora distintos.
 - Alertas personalizados de preço acima ou abaixo de uma meta.
-- Persistência local em SQLite e cache das análises por timeframe.
+- Persistência local em SQLite e cache das análises por timeframe, com limpeza diária de entradas antigas.
 
 ## Comandos do Telegram
 
@@ -169,15 +169,23 @@ pycriptocoin-bot/
 │   └── pycriptocoin_bot/
 │       ├── __main__.py
 │       ├── core/
-│       │   └── config.py
+│       │   ├── config.py
+│       │   └── logging_config.py
 │       ├── bot/
 │       │   ├── handlers.py
+│       │   ├── analysis_handlers.py
 │       │   ├── market_handlers.py
+│       │   ├── market_access.py
+│       │   ├── technical_reports.py
+│       │   ├── presentation.py
+│       │   ├── ux.py
 │       │   └── error_handlers.py
 │       ├── alerts/
 │       │   ├── classification_monitor.py
 │       │   └── price_alerts.py
 │       ├── market/
+│       │   ├── catalog.py
+│       │   ├── http.py
 │       │   ├── prices.py
 │       │   ├── candles.py
 │       │   ├── indicators.py
@@ -189,14 +197,11 @@ pycriptocoin-bot/
 │           ├── connection.py
 │           ├── models.py
 │           ├── analysis_cache.py
+│           ├── classification_states.py
 │           ├── backup.py
-│           ├── backup_cli.py
-│           └── classification_states.py
+│           └── backup_cli.py
 ├── deploy/
 │   └── systemd/
-│       ├── pycriptocoin-bot.service
-│       ├── pycriptocoin-backup.service
-│       └── pycriptocoin-backup.timer
 ├── tests/
 ├── .env.example
 ├── pyproject.toml
@@ -205,7 +210,7 @@ pycriptocoin-bot/
 
 ## Banco de dados e atualização
 
-O SQLite armazena ativos monitorados, alertas de preço, cache e estados de classificação. O projeto não deve apagar nem substituir o banco para atualizar o código. Faça backup antes de alterações estruturais. O módulo `pycriptocoin_bot.database.backup` disponibiliza a função `backup_database(database_path, backup_path)`, que usa a API de backup do SQLite e verifica a integridade do arquivo gerado.
+O SQLite armazena ativos monitorados, alertas de preço, cache e estados de classificação. O monitor remove diariamente entradas de cache com mais de 24 horas; esse prazo é superior ao maior TTL usado nas análises. O projeto não deve apagar nem substituir o banco para atualizar o código. Faça backup antes de alterações estruturais. O módulo `pycriptocoin_bot.database.backup` disponibiliza a função `backup_database(database_path, backup_path)`, que usa a API de backup do SQLite e verifica a integridade do arquivo gerado.
 
 O comando `uv run python -m pycriptocoin_bot.database.backup_cli` cria um backup com nome único, valida a integridade e remove apenas os backups antigos que seguem o padrão `crypto_alert_*.db`. A retenção padrão é de 14 dias e pode ser ajustada por `DATABASE_BACKUP_RETENTION_DAYS`. Configure `DATABASE_BACKUP_DIR` para um diretório persistente fora da área temporária da aplicação. O agendamento diário é feito pelo `systemd` quando usado o modelo de implantação incluído em `deploy/systemd/`.
 

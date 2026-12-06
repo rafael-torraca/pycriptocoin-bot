@@ -4,6 +4,8 @@ import logging
 from telegram import Update
 from telegram.ext import ContextTypes
 
+from pycriptocoin_bot.bot.presentation import classification_emoji
+
 from pycriptocoin_bot.database.connection import (
     list_watched_assets,
 )
@@ -18,25 +20,6 @@ from pycriptocoin_bot.market.multi_timeframe import (
 
 
 logger = logging.getLogger(__name__)
-
-
-def classification_emoji(
-    code: str,
-) -> str:
-    """Retorna um emoji de acordo com a classificação."""
-
-    emojis = {
-        "strong_bullish": "🟢",
-        "bullish": "🟢",
-        "early_recovery": "🔵",
-        "sideways": "⚪",
-        "correction": "🟠",
-        "bearish": "🔴",
-        "strong_bearish": "🔴",
-        "insufficient_data": "⚪",
-    }
-
-    return emojis.get(code, "⚪")
 
 
 async def mercado(

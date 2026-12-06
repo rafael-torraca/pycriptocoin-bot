@@ -1,6 +1,7 @@
 
 import asyncio
 import logging
+import time
 
 from telegram.ext import Application
 
@@ -12,6 +13,7 @@ from pycriptocoin_bot.alerts.price_alerts import (
     check_price_alerts,
 )
 
+from pycriptocoin_bot.database.analysis_cache import clear_expired_analysis_cache
 from pycriptocoin_bot.database.connection import (
     get_all_active_price_alerts,
     get_all_watched_assets,
@@ -24,6 +26,23 @@ from pycriptocoin_bot.market.prices import (
 
 
 logger = logging.getLogger(__name__)
+
+
+CACHE_RETENTION_SECONDS = 24 * 60 * 60
+CACHE_CLEANUP_INTERVAL_SECONDS = 24 * 60 * 60
+
+
+def cleanup_stale_analysis_cache(
+    database_path,
+    now: float | None = None,
+) -> int:
+    """Remove cache antigo; 24 horas excedem o maior TTL de análise."""
+
+    current_time = time.time() if now is None else now
+    return clear_expired_analysis_cache(
+        database_path,
+        older_than=current_time - CACHE_RETENTION_SECONDS,
+    )
 
 
 async def monitor_cycle(
@@ -99,6 +118,7 @@ async def monitor_cycle(
                     application=application,
                     symbol=symbol,
                     current_price=current_price,
+                    active_alerts=active_alerts,
                 )
 
             except BinanceAPIError as error:
@@ -147,20 +167,39 @@ async def monitor_cycle(
 async def monitor_loop(
     application: Application,
 ) -> None:
-    """Executa o monitoramento continuamente."""
+    """Executa o monitoramento e remove periodicamente cache obsoleto."""
 
     settings = application.bot_data["settings"]
+    next_cache_cleanup = 0.0
 
-    logger.info(
-        "Monitoramento inteligente iniciado."
-    )
-
+    logger.info("Monitoramento inteligente iniciado.")
     logger.info(
         "Intervalo de monitoramento: %s segundos.",
         settings.monitor_interval_seconds,
     )
 
     while True:
+        monotonic_now = time.monotonic()
+
+        if monotonic_now >= next_cache_cleanup:
+            try:
+                removed = cleanup_stale_analysis_cache(
+                    settings.database_path
+                )
+                if removed:
+                    logger.info(
+                        "Entradas antigas removidas do cache de análises: %s.",
+                        removed,
+                    )
+            except Exception:
+                # A manutenção do cache nunca deve interromper o monitor.
+                logger.exception(
+                    "Falha ao limpar o cache antigo de análises."
+                )
+            finally:
+                next_cache_cleanup = (
+                    time.monotonic() + CACHE_CLEANUP_INTERVAL_SECONDS
+                )
 
         try:
             await monitor_cycle(application)
@@ -169,11 +208,8 @@ async def monitor_loop(
             raise
 
         except Exception:
-
             logger.exception(
                 "Erro inesperado durante o monitoramento."
             )
 
-        await asyncio.sleep(
-            settings.monitor_interval_seconds
-        )
+        await asyncio.sleep(settings.monitor_interval_seconds)

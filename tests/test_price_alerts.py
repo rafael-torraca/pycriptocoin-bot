@@ -243,6 +243,9 @@ def test_price_alert_is_sent_only_once(tmp_path):
 
     # Apenas uma mensagem deve ter sido enviada.
     application.bot.send_message.assert_awaited_once()
+    sent_text = application.bot.send_message.await_args.kwargs["text"]
+    assert "Meta configurada: 50.000,00 cotação não identificada" in sent_text
+    assert "Preço atual: 49.000,00 cotação não identificada" in sent_text
 
     # O alerta deve ter sido desativado.
     alerts = list_price_alerts(
@@ -254,3 +257,49 @@ def test_price_alert_is_sent_only_once(tmp_path):
     assert len(alerts) == 1
     assert alerts[0].id == alert_id
     assert alerts[0].active is False
+
+
+
+def test_price_alert_uses_quote_asset_from_dynamic_catalog(tmp_path):
+    import asyncio
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    from pycriptocoin_bot.alerts.price_alerts import check_price_alerts
+
+    database_path = tmp_path / "dynamic-alerts.db"
+    initialize_database(database_path)
+    add_price_alert(
+        database_path,
+        123,
+        123,
+        "LINKBTC",
+        "Chainlink",
+        Decimal("0.0001"),
+        "below",
+    )
+
+    catalog = SimpleNamespace(
+        get_symbol=AsyncMock(
+            return_value=SimpleNamespace(quote_asset="BTC")
+        )
+    )
+    application = SimpleNamespace(
+        bot_data={
+            "settings": SimpleNamespace(database_path=database_path),
+            "symbol_catalog": catalog,
+        },
+        bot=SimpleNamespace(send_message=AsyncMock()),
+    )
+
+    asyncio.run(
+        check_price_alerts(
+            application,
+            "LINKBTC",
+            Decimal("0.00009"),
+        )
+    )
+
+    sent_text = application.bot.send_message.await_args.kwargs["text"]
+    assert "BTC" in sent_text
+    assert "USDT" not in sent_text

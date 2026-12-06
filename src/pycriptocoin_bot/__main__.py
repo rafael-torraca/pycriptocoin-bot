@@ -127,6 +127,13 @@ def main() -> None:
         .build()
     )
     application.bot_data["settings"] = settings
+    application.bot_data["menu_actions"] = {
+        "add": adicionar,
+        "analyze": analisar,
+        "quote": cotacao,
+        "search": buscar,
+        "alert_create": alerta,
+    }
 
     handlers = (
         ("start", start),

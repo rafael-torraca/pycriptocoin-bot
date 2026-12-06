@@ -11,6 +11,23 @@ def test_bot_handlers_module_imports_successfully():
     assert callable(handlers.ativos)
     assert callable(handlers.buscar)
 
+    market_access = importlib.import_module(
+        "pycriptocoin_bot.bot.market_access"
+    )
+    technical_reports = importlib.import_module(
+        "pycriptocoin_bot.bot.technical_reports"
+    )
+    presentation = importlib.import_module(
+        "pycriptocoin_bot.bot.presentation"
+    )
+
+    assert callable(market_access.get_symbol_catalog)
+    assert callable(market_access.resolve_market_symbol)
+    assert callable(technical_reports.analyze_asset)
+    assert callable(technical_reports.build_technical_report)
+    assert callable(presentation.classification_emoji)
+    assert callable(presentation.split_telegram_message)
+
     analysis_handlers = importlib.import_module(
         "pycriptocoin_bot.bot.analysis_handlers"
     )

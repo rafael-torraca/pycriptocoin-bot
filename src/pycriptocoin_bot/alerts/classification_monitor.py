@@ -19,7 +19,6 @@ from pycriptocoin_bot.market.multi_timeframe import (
     get_timeframe_analysis,
 )
 
-from pycriptocoin_bot.market.prices import ASSET_NAMES
 
 
 logger = logging.getLogger(__name__)
@@ -39,12 +38,11 @@ CLASSIFICATION_TIMEFRAMES = (
 
 def build_classification_message(
     symbol: str,
+    asset_name: str,
     previous_code: str,
     current_code: str,
 ) -> str:
-    """Monta a mensagem de mudança de classificação."""
-
-    asset_name = ASSET_NAMES[symbol]
+    """Monta a mensagem de mudança usando o nome do catálogo Spot."""
 
     previous_label = CLASSIFICATION_LABELS.get(
         previous_code,
@@ -80,8 +78,18 @@ async def send_classification_notification(
 ) -> None:
     """Notifica os usuários sobre uma mudança confirmada."""
 
+    asset_name = next(
+        (
+            asset.asset_name
+            for asset in users
+            if getattr(asset, "asset_name", None)
+        ),
+        symbol,
+    )
+
     message = build_classification_message(
         symbol=symbol,
+        asset_name=asset_name,
         previous_code=previous_code,
         current_code=current_code,
     )

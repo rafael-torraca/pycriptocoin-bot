@@ -1,5 +1,6 @@
 from collections.abc import Mapping
 from decimal import Decimal
+from typing import Any
 
 from pycriptocoin_bot.features.analysis.scoring.common import (
     compare_values,
@@ -81,7 +82,3 @@ def calculate_momentum_score(
         + position
     ) / Decimal("3")
 
-
-# ============================================================
-# AVALIAÇÃO DO RSI
-# ============================================================

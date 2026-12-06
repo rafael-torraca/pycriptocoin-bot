@@ -1,5 +1,6 @@
 from collections.abc import Mapping
 from decimal import Decimal
+from typing import Any
 
 from pycriptocoin_bot.features.analysis.scoring.common import clamp, to_decimal
 from pycriptocoin_bot.features.analysis.scoring.config import (
@@ -32,7 +33,3 @@ def calculate_change_score(
         change / reference
     )
 
-
-# ============================================================
-# PONTUAÇÃO DE UM TIMEFRAME
-# ============================================================

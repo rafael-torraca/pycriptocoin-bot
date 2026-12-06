@@ -21,3 +21,9 @@ build-backend = "uv_build"
 dev = [
     "pytest>=9.2.0",
 ]
+
+[tool.ruff]
+target-version = "py315"
+
+[tool.ruff.lint]
+select = ["F"]

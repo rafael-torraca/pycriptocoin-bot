@@ -96,7 +96,3 @@ def calculate_timeframe_assessment(
         volume_confirmed=volume_confirmed,
     )
 
-
-# ============================================================
-# CLASSIFICAÇÃO CONSOLIDADA
-# ============================================================

@@ -13,7 +13,7 @@ Environment=DATABASE_BACKUP_DIR=/var/backups/pycriptocoin-bot
 Environment=DATABASE_BACKUP_RETENTION_DAYS=14
 Environment=LOG_FILE_PATH=/var/log/pycriptocoin-bot/pycriptocoin-bot.log
 
-ExecStart=/opt/pycriptocoin-bot/.venv/bin/python -m pycriptocoin_bot.database.backup_cli
+ExecStart=/opt/pycriptocoin-bot/.venv/bin/python -m pycriptocoin_bot.infrastructure.persistence.backup_cli
 
 NoNewPrivileges=true
 PrivateTmp=true

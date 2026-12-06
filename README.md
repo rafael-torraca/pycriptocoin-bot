@@ -163,6 +163,9 @@ Os testes utilizam bancos SQLite temporários e mocks para não depender de cham
 
 ## Estrutura do projeto
 
+A aplicação segue uma arquitetura de monólito modular orientada a funcionalidades. `features/` concentra regras de negócio; `interfaces/telegram/` contém apenas adaptadores e apresentação do Telegram; `infrastructure/` integra serviços externos e persistência; `core/` reúne configurações transversais. Os indicadores matemáticos e as pontuações ficam em arquivos separados para facilitar auditoria e extensão.
+
+
 ```text
 pycriptocoin-bot/
 ├── src/
@@ -171,35 +174,65 @@ pycriptocoin-bot/
 │       ├── core/
 │       │   ├── config.py
 │       │   └── logging_config.py
-│       ├── bot/
-│       │   ├── handlers.py
-│       │   ├── analysis_handlers.py
-│       │   ├── market_handlers.py
-│       │   ├── market_access.py
-│       │   ├── technical_reports.py
-│       │   ├── presentation.py
-│       │   ├── ux.py
-│       │   └── error_handlers.py
-│       ├── alerts/
-│       │   ├── classification_monitor.py
-│       │   └── price_alerts.py
-│       ├── market/
-│       │   ├── catalog.py
-│       │   ├── http.py
-│       │   ├── prices.py
-│       │   ├── candles.py
-│       │   ├── indicators.py
-│       │   ├── multi_timeframe.py
-│       │   ├── classification.py
-│       │   ├── interpretation.py
-│       │   └── monitor.py
-│       └── database/
-│           ├── connection.py
-│           ├── models.py
-│           ├── analysis_cache.py
-│           ├── classification_states.py
-│           ├── backup.py
-│           └── backup_cli.py
+│       ├── features/
+│       │   ├── alerts/
+│       │       ├── classification_monitor.py
+│       │       └── price_alerts.py
+│       ├── features/
+│       │   ├── analysis/
+│       │   │   ├── indicators/
+│       │   │   │   ├── rsi.py
+│       │   │   │   ├── ema.py
+│       │   │   │   ├── macd.py
+│       │   │   │   ├── volume.py
+│       │   │   │   ├── price_change.py
+│       │   │   │   └── service.py
+│       │   │   ├── scoring/
+│       │   │   │   ├── structure.py
+│       │   │   │   ├── momentum.py
+│       │   │   │   ├── rsi.py
+│       │   │   │   ├── price_change.py
+│       │   │   │   ├── config.py
+│       │   │   │   ├── common.py
+│       │   │   │   └── service.py
+│       │   │   ├── models.py
+│       │   │   ├── multi_timeframe.py
+│       │   │   ├── classification.py
+│       │   │   ├── interpretation.py
+│       │   │   └── service.py
+│       │   ├── cryptocurrencies/
+│       │   │   └── service.py
+│       │   ├── quotes/
+│       │   │   └── service.py
+│       │   └── market_monitor/
+│       │       └── service.py
+│       ├── interfaces/
+│       │   └── telegram/
+│       │       ├── handlers/
+│       │       │   ├── general.py
+│       │       │   ├── cryptocurrencies.py
+│       │       │   ├── quotes.py
+│       │       │   ├── alerts.py
+│       │       │   ├── analysis.py
+│       │       │   ├── market.py
+│       │       │   └── errors.py
+│       │       ├── menu.py
+│       │       ├── market_access.py
+│       │       ├── presentation.py
+│       │       └── reports.py
+│       └── infrastructure/
+│           ├── binance/
+│           │   ├── catalog.py
+│           │   ├── http.py
+│           │   ├── prices.py
+│           │   └── candles.py
+│           └── persistence/
+│               ├── connection.py
+│               ├── models.py
+│               ├── analysis_cache.py
+│               ├── classification_states.py
+│               ├── backup.py
+│               └── backup_cli.py
 ├── deploy/
 │   └── systemd/
 ├── tests/
@@ -212,7 +245,7 @@ pycriptocoin-bot/
 
 O SQLite armazena ativos monitorados, alertas de preço, cache e estados de classificação. O monitor remove diariamente entradas de cache com mais de 24 horas; esse prazo é superior ao maior TTL usado nas análises. O projeto não deve apagar nem substituir o banco para atualizar o código. Faça backup antes de alterações estruturais. O módulo `pycriptocoin_bot.database.backup` disponibiliza a função `backup_database(database_path, backup_path)`, que usa a API de backup do SQLite e verifica a integridade do arquivo gerado.
 
-O comando `uv run python -m pycriptocoin_bot.database.backup_cli` cria um backup com nome único, valida a integridade e remove apenas os backups antigos que seguem o padrão `crypto_alert_*.db`. A retenção padrão é de 14 dias e pode ser ajustada por `DATABASE_BACKUP_RETENTION_DAYS`. Configure `DATABASE_BACKUP_DIR` para um diretório persistente fora da área temporária da aplicação. O agendamento diário é feito pelo `systemd` quando usado o modelo de implantação incluído em `deploy/systemd/`.
+O comando `uv run python -m pycriptocoin_bot.infrastructure.persistence.backup_cli` cria um backup com nome único, valida a integridade e remove apenas os backups antigos que seguem o padrão `crypto_alert_*.db`. A retenção padrão é de 14 dias e pode ser ajustada por `DATABASE_BACKUP_RETENTION_DAYS`. Configure `DATABASE_BACKUP_DIR` para um diretório persistente fora da área temporária da aplicação. O agendamento diário é feito pelo `systemd` quando usado o modelo de implantação incluído em `deploy/systemd/`.
 
 A limpeza do código não executa `DROP TABLE`: tabelas antigas que já existam em bancos criados por versões anteriores permanecem no arquivo, embora deixem de ser utilizadas pelo aplicativo.
 

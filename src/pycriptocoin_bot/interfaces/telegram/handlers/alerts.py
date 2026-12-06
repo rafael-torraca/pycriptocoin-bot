@@ -8,7 +8,6 @@ from telegram.ext import ContextTypes
 
 from pycriptocoin_bot.infrastructure.persistence.connection import (
     add_price_alert,
-    list_price_alerts,
     reactivate_price_alert,
     remove_price_alert,
 )

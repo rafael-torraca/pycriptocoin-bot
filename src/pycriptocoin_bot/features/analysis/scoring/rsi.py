@@ -1,5 +1,6 @@
 from collections.abc import Mapping
 from decimal import Decimal
+from typing import Any
 
 from pycriptocoin_bot.features.analysis.scoring.common import clamp, to_decimal
 
@@ -29,7 +30,3 @@ def calculate_rsi_score(
         (rsi - Decimal("50")) / Decimal("20")
     )
 
-
-# ============================================================
-# AVALIAÇÃO DA VARIAÇÃO DO PREÇO
-# ============================================================

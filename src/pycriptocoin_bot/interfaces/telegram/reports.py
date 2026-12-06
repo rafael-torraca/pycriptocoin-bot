@@ -2,6 +2,8 @@
 
 from decimal import Decimal, InvalidOperation
 
+from pycriptocoin_bot.features.analysis.scoring.config import TIMEFRAME_WEIGHTS
+
 def format_technical_value(
     value,
     decimal_places: int = 2,
@@ -97,14 +99,33 @@ TIMEFRAME_REPORT_ORDER = (
 )
 
 
-TIMEFRAME_REPORT_LABELS = {
-    "1d": "📊 <b>DIÁRIO — 1d (40% da pontuação)</b>",
-    "4h": "📊 <b>4 HORAS — 4h (35% da pontuação)</b>",
-    "1h": "📊 <b>1 HORA — 1h (20% da pontuação)</b>",
-    "15m": "📊 <b>15 MINUTOS — 15m (5% da pontuação)</b>",
-    "5m": "📊 <b>5 MINUTOS — 5m (auxiliar)</b>",
-    "1m": "📊 <b>1 MINUTO — 1m (auxiliar)</b>",
+TIMEFRAME_REPORT_TITLES = {
+    "1d": "📊 <b>DIÁRIO — 1d",
+    "4h": "📊 <b>4 HORAS — 4h",
+    "1h": "📊 <b>1 HORA — 1h",
+    "15m": "📊 <b>15 MINUTOS — 15m",
+    "5m": "📊 <b>5 MINUTOS — 5m",
+    "1m": "📊 <b>1 MINUTO — 1m",
 }
+
+
+def format_timeframe_heading(interval: str) -> str:
+    """Monta o título usando os pesos definidos pelo classificador."""
+
+    title = TIMEFRAME_REPORT_TITLES.get(interval)
+
+    if title is None:
+        return interval
+
+    weight = TIMEFRAME_WEIGHTS.get(interval)
+
+    if weight is None:
+        descriptor = "auxiliar"
+    else:
+        formatted_weight = format(weight.normalize(), "f")
+        descriptor = f"{formatted_weight}% da pontuação"
+
+    return f"{title} ({descriptor})</b>"
 
 
 def format_timeframe_report(
@@ -120,10 +141,7 @@ def format_timeframe_report(
     uma interpretação geral ao final do relatório.
     """
 
-    heading = TIMEFRAME_REPORT_LABELS.get(
-        interval,
-        interval,
-    )
+    heading = format_timeframe_heading(interval)
 
     if isinstance(result, Exception):
         return (

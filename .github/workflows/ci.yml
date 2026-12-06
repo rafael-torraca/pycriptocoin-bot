@@ -33,3 +33,9 @@ jobs:
 
       - name: Executar testes
         run: uv run python -m pytest -v
+
+      - name: Verificar imports e nomes com Ruff
+        uses: astral-sh/ruff-action@v3
+        with:
+          version: 0.17.6
+          args: check .
